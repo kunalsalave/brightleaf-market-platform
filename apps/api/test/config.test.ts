@@ -27,6 +27,14 @@ test("environment configuration validates port and CORS origins", () => {
   assert.throws(() => parseEnvironment({ NODE_ENV: "development", DATABASE_URL: "postgresql://localhost/db", CORS_ORIGINS: "*" }));
 });
 
+test("Gemini configuration reads its key and model without including secrets in validation errors", () => {
+  const config = parseEnvironment({ NODE_ENV: "test", TEST_DATABASE_URL: "postgresql://localhost/brightleaf_test", GEMINI_API_KEY: "unit-secret", GEMINI_MODEL: "gemini-test-model" });
+  assert.equal(config.geminiApiKey, "unit-secret");
+  assert.equal(config.geminiModel, "gemini-test-model");
+  assert.throws(() => parseEnvironment({ NODE_ENV: "test", TEST_DATABASE_URL: "postgresql://localhost/brightleaf_test", GEMINI_MODEL: "" }),
+    (error: unknown) => error instanceof Error && error.message.includes("GEMINI_MODEL") && !error.message.includes("unit-secret"));
+});
+
 test("migration discovery sorts versions and rejects duplicate or invalid migration names", async () => {
   const directory = await mkdtemp(join(tmpdir(), "brightleaf-migrations-"));
   try {

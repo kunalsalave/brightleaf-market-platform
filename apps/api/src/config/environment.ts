@@ -12,6 +12,9 @@ const environmentSchema = z.object({
   CORS_ORIGINS: z.string().default("http://localhost:5173,http://127.0.0.1:5173"),
   LOG_LEVEL: z.enum(["debug", "info", "warn", "error"]).default("info"),
   BRIGHTLEAF_INBOX_DIR: z.string().trim().min(1).default("data/runtime/inbox"),
+  INVOICE_UPLOAD_DIR: z.string().trim().min(1).default("data/runtime/invoices"),
+  GEMINI_API_KEY: z.string().trim().optional(),
+  GEMINI_MODEL: z.string().trim().min(1).default("gemini-3.8-flash"),
 }).superRefine((value, context) => {
   const selectedDatabaseUrl = value.NODE_ENV === "test" ? value.TEST_DATABASE_URL : value.DATABASE_URL;
   if (!selectedDatabaseUrl) {
@@ -35,12 +38,16 @@ const environmentSchema = z.object({
 });
 
 export interface AppConfig {
+  projectRoot: string;
   nodeEnv: "development" | "test" | "production";
   port: number;
   databaseUrl: string;
   corsOrigins: string[];
   logLevel: "debug" | "info" | "warn" | "error";
   inboxDirectory: string;
+  invoiceUploadDirectory: string;
+  geminiApiKey?: string;
+  geminiModel: string;
 }
 
 export function parseEnvironment(source: NodeJS.ProcessEnv = process.env): AppConfig {
@@ -66,12 +73,25 @@ export function parseEnvironment(source: NodeJS.ProcessEnv = process.env): AppCo
     throw new Error("Invalid environment configuration for: BRIGHTLEAF_INBOX_DIR. The inbox must be inside the project and outside data/source.");
   }
 
+  const runtimeDirectory = resolve(projectRoot, "data/runtime");
+  const invoiceUploadDirectory = isAbsolute(values.INVOICE_UPLOAD_DIR)
+    ? resolve(values.INVOICE_UPLOAD_DIR)
+    : resolve(projectRoot, values.INVOICE_UPLOAD_DIR);
+  const uploadFromRuntime = relative(runtimeDirectory, invoiceUploadDirectory);
+  if (!uploadFromRuntime || uploadFromRuntime === ".." || uploadFromRuntime.startsWith(`..${sep}`) || isAbsolute(uploadFromRuntime)) {
+    throw new Error("Invalid environment configuration for: INVOICE_UPLOAD_DIR. Invoice uploads must be inside data/runtime.");
+  }
+
   return {
+    projectRoot,
     nodeEnv: values.NODE_ENV,
     port: values.API_PORT,
     databaseUrl,
     corsOrigins: values.CORS_ORIGINS.split(",").map((origin) => origin.trim()).filter(Boolean),
     logLevel: values.LOG_LEVEL,
     inboxDirectory,
+    invoiceUploadDirectory,
+    geminiApiKey: values.GEMINI_API_KEY || undefined,
+    geminiModel: values.GEMINI_MODEL,
   };
 }

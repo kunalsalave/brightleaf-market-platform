@@ -28,8 +28,7 @@ export function AppLayout({
   const [mobileOpen, setMobileOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const activeRoute = appRoutes.find((route) => route.href === activePath) ?? appRoutes[0];
-  const isDashboard = activePath === "/dashboard";
-  const isReconciliation = activePath === "/reconciliation";
+  const isAiFeatures = activePath === "/ai-features";
 
   useEffect(() => {
     const syncTourNavigation = () => {
@@ -116,8 +115,8 @@ export function AppLayout({
               <input type="date" value={businessDate} onChange={(event) => onBusinessDateChange(event.target.value)} aria-label="Business date" />
             </label>
             <div className="notification-wrap">
-              <button className="icon-button notification-button" aria-label="Notifications" aria-expanded={notificationsOpen} onClick={() => setNotificationsOpen((value) => !value)}><Icon name="bell" size={19} /><span /></button>
-              {notificationsOpen && <div className="notification-popover"><strong>Preview notifications</strong><p>One reconciliation item is marked for review.</p><p>There are no live hub notifications in this demo.</p></div>}
+              <button className="icon-button notification-button" aria-label="Notifications" aria-expanded={notificationsOpen} onClick={() => setNotificationsOpen((value) => !value)}><Icon name="bell" size={19} /></button>
+              {notificationsOpen && <div className="notification-popover"><strong>Notifications are not connected</strong><p>Live notifications are not available yet.</p></div>}
             </div>
             <button className="button button-secondary take-tour-button" onClick={onTakeTour} aria-label="Take a Tour">
               <Icon name="help" size={16} /><span>Take a Tour</span>
@@ -133,13 +132,13 @@ export function AppLayout({
         <main id="main-content" className="main-content">
           <div className="demo-banner" role="note">
             <span className="demo-banner-icon"><Icon name="alert" size={16} /></span>
-            <span><strong>{isDashboard ? "Dashboard data" : isReconciliation ? "Reconciliation data" : "Preview mode"}</strong>{isDashboard ? " is requested from the local API. Other modules still use illustrative records." : isReconciliation ? " is requested from the local API." : " — figures and file states on this screen are illustrative UI data."}</span>
-            <span className="demo-pill">{isDashboard || isReconciliation ? "DATABASE" : "DEMO DATA"}</span>
+            <span><strong>{isAiFeatures ? "Invoice data" : `${activeRoute.label} data`}</strong>{isAiFeatures ? " is requested from the local API. Business Q&A is not connected and does not return live answers." : " is requested from the local API."}</span>
+            <span className="demo-pill">{isAiFeatures ? "API DATA · Q&A UNAVAILABLE" : "DATABASE DATA"}</span>
           </div>
           {children}
           <footer className="page-footer">
             <span>Brightleaf Market Operations</span>
-            <span>{isDashboard || isReconciliation ? "Local database data" : "Preview environment · illustrative data"}</span>
+            <span>{isAiFeatures ? "Invoice records from the local API · Business Q&A not connected" : "Local database data"}</span>
           </footer>
         </main>
       </div>

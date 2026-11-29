@@ -31,7 +31,7 @@ Runtime communication still uses HTTP, database access or a separately specified
 
 ### External AI integration
 
-AI is limited to invoice extraction assistance and grounded natural-language answers. The planned backend may call the OpenAI API, as listed in the requested technology stack. The provider, model, prompt/data-retention settings, confidence policy and credentials are not implemented or specified by the assignment. Provider calls must stay server-side. Deterministic arithmetic and reconciliation remain application rules; a model must not silently post invoices, alter prices or invent missing source data. Human review is required for uncertain invoice values.
+AI is limited to invoice extraction assistance and grounded natural-language answers. The implemented invoice backend uses the official Gemini API client with a configurable model and server-side credentials. The business-question tab remains fixed demo content. Provider calls must stay server-side. Deterministic arithmetic and reconciliation remain application rules; a model must not silently post invoices, alter prices or invent missing source data. Human review is required for uncertain invoice values.
 
 ## Communication model
 
@@ -44,7 +44,7 @@ flowchart LR
     Worker -->|Write complete files atomically| Inbox[Store hub INBOX]
     Inbox -->|Hub polls every 30 seconds| Hub[Store hub]
     Hub -->|Writes ACK and REJ| Outbox
-    API -->|Backend request, if approved| AI[OpenAI API proposed]
+    API -->|Structured invoice extraction| AI[Google Gemini API]
     Worker -->|Backend extraction request, if approved| AI
     Shared[packages/shared<br/>contracts/types] -. compile-time reuse .-> Browser
     Shared -. compile-time reuse .-> API

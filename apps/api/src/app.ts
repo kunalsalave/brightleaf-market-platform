@@ -35,6 +35,11 @@ import { PriceManagementService } from "./modules/price-management/price-managem
 import { PriceManagementController } from "./modules/price-management/price-management.controller.ts";
 import { PriceChangeInboxPublisher } from "./modules/price-management/price-management.inbox.ts";
 import { createPriceManagementRouter } from "./modules/price-management/price-management.routes.ts";
+import { InvoiceRepository } from "./modules/ai/invoice.repository.ts";
+import { InvoiceService } from "./modules/ai/invoice.service.ts";
+import { GeminiInvoiceExtractionProvider } from "./modules/ai/invoice-extractor.ts";
+import { InvoiceController } from "./modules/ai/invoice.controller.ts";
+import { createInvoiceRouter } from "./modules/ai/invoice.routes.ts";
 
 export function createApp(config: AppConfig, pool: Pick<Pool, "query">, logger: Logger) {
   const app = express();
@@ -47,6 +52,7 @@ export function createApp(config: AppConfig, pool: Pick<Pool, "query">, logger: 
   const dashboardController = new DashboardController(new DashboardService(new DashboardRepository(pool)));
   const reconciliationController = new ReconciliationController(new ReconciliationService(new ReconciliationRepository(pool)));
   const priceManagementController = new PriceManagementController(new PriceManagementService(new PriceManagementRepository(pool as Pool), new PriceChangeInboxPublisher(config)));
+  const invoiceController = new InvoiceController(new InvoiceService(new InvoiceRepository(pool as Pool), new GeminiInvoiceExtractionProvider(config.geminiApiKey, config.geminiModel), config));
 
   app.disable("x-powered-by");
   app.use(requestLogger(logger));
@@ -59,6 +65,7 @@ export function createApp(config: AppConfig, pool: Pick<Pool, "query">, logger: 
   app.use("/api/dashboard", createDashboardRouter(dashboardController));
   app.use("/api/reconciliation", createReconciliationRouter(reconciliationController));
   app.use("/api/price-management", createPriceManagementRouter(priceManagementController));
+  app.use("/api/ai/invoices", createInvoiceRouter(invoiceController, config));
   app.use(notFound);
   app.use(errorHandler(logger));
   return app;

@@ -7,6 +7,26 @@ const transactionMigration = await readFile(new URL("../migrations/002_transacti
 const calculationMigration = await readFile(new URL("../migrations/003_transaction_calculations.sql", import.meta.url), "utf8");
 const summaryMigration = await readFile(new URL("../migrations/004_summary_persistence.sql", import.meta.url), "utf8");
 const priceManagementMigration = await readFile(new URL("../migrations/005_price_management.sql", import.meta.url), "utf8");
+const invoiceMigration = await readFile(new URL("../migrations/006_invoice_processing.sql", import.meta.url), "utf8");
+const geminiMigration = await readFile(new URL("../migrations/007_gemini_invoice_provider.sql", import.meta.url), "utf8");
+
+test("invoice processing migration retains immutable uploads, extraction attempts, and separately verified values", () => {
+  for (const table of ["invoice", "invoice_extraction", "invoice_extracted_line", "invoice_verification", "invoice_review", "invoice_header_review", "invoice_line_review"]) {
+    assert.match(invoiceMigration, new RegExp(`CREATE TABLE ${table} \\(`, "i"));
+  }
+  assert.match(invoiceMigration, /sha256 BYTEA NOT NULL UNIQUE/i);
+  assert.match(invoiceMigration, /REFERENCES source_artifact/i);
+  assert.match(invoiceMigration, /verified_subtotal NUMERIC\(14,2\)/i);
+  assert.match(invoiceMigration, /verified_quantity NUMERIC\(14,3\)/i);
+  assert.match(invoiceMigration, /verification_checks JSONB/i);
+  assert.doesNotMatch(invoiceMigration, /\b(FLOAT|REAL|DOUBLE PRECISION)\b/i);
+});
+
+test("Gemini migration keeps invoice tables intact and allows recording the selected provider", () => {
+  assert.match(geminiMigration, /ALTER TABLE invoice_extraction\s+DROP CONSTRAINT invoice_extraction_method_check/i);
+  assert.match(geminiMigration, /CHECK \(method IN \('OPENAI_RESPONSES', 'GEMINI_API'\)\)/i);
+  assert.doesNotMatch(geminiMigration, /\b(DROP TABLE|TRUNCATE|DELETE FROM)\b/i);
+});
 
 test("price management migration keeps catalog snapshots and exact-decimal change records auditable", () => {
   for (const table of ["price_list_snapshot", "catalog_department", "catalog_tax_group", "catalog_item", "price_change_batch", "price_change_item"]) {

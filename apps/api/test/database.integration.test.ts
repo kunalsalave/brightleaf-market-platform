@@ -42,6 +42,9 @@ test("PostgreSQL connection can execute a validation query", { skip: skipReason 
     corsOrigins: [],
     logLevel: "error" as const,
     inboxDirectory: resolve(dirname(fileURLToPath(import.meta.url)), "../../data/runtime/inbox"),
+    projectRoot: resolve(dirname(fileURLToPath(import.meta.url)), "../../.."),
+    invoiceUploadDirectory: resolve(dirname(fileURLToPath(import.meta.url)), "../../data/runtime/invoices"),
+    geminiModel: "gemini-3.8-flash",
   };
   const pool = createDatabasePool(config, logger);
   try {
@@ -54,13 +57,13 @@ test("PostgreSQL connection can execute a validation query", { skip: skipReason 
 test("database migration creates the foundation and master-data tables", { skip: skipReason }, async () => {
   await inIsolatedSchema(async (pool) => {
     const result = await runMigrations(pool, migrationDirectory, logger);
-    assert.equal(result.applied, 5);
+    assert.equal(result.applied, 7);
     assert.deepEqual(result.pending, []);
     const tables = await pool.query<{ table_name: string }>(
       "SELECT table_name FROM information_schema.tables WHERE table_schema = current_schema() AND table_name = ANY($1::text[])",
-      [["brightleaf_schema_migrations", "source_artifact", "store", "device", "staff", "business_account", "price_list_snapshot", "catalog_department", "catalog_tax_group", "catalog_item", "price_change_batch", "price_change_item"]],
+      [["brightleaf_schema_migrations", "source_artifact", "store", "device", "staff", "business_account", "price_list_snapshot", "catalog_department", "catalog_tax_group", "catalog_item", "price_change_batch", "price_change_item", "invoice", "invoice_extraction", "invoice_extracted_line", "invoice_verification", "invoice_review", "invoice_header_review", "invoice_line_review"]],
     );
-    assert.equal(tables.rowCount, 12);
+    assert.equal(tables.rowCount, 19);
   });
 });
 
@@ -69,9 +72,9 @@ test("running migrations twice is idempotent and preserves one tracking entry", 
     const first = await runMigrations(pool, migrationDirectory, logger);
     const second = await runMigrations(pool, migrationDirectory, logger);
     const count = await pool.query<{ count: string }>("SELECT count(*)::text AS count FROM brightleaf_schema_migrations");
-    assert.equal(first.applied, 5);
+    assert.equal(first.applied, 7);
     assert.equal(second.applied, 0);
     assert.deepEqual(second.pending, []);
-    assert.equal(count.rows[0]?.count, "5");
+    assert.equal(count.rows[0]?.count, "7");
   });
 });

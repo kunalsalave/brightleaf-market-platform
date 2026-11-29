@@ -51,7 +51,7 @@ export const guidedTourSteps: GuidedTourStep[] = [
   },
   {
     title: "Review Invoices and Ask Questions",
-    description: "Use the Invoices tab to inspect example supplier invoice information and the Questions tab to try a sample business question. This helps you see how these tools may support your work. No invoice is uploaded and no AI service is connected in this preview.",
+    description: "Use Supplier Invoice Processing to upload an invoice, review extracted values against the original, and verify financial checks. The Questions tab still contains fixed examples and is not connected to live business data.",
     target: "nav-ai-features",
     route: "/ai-features",
   },

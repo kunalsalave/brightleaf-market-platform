@@ -728,6 +728,23 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .ai-invoice-table-heading h3 { margin: 0; color: #344258; font-size: 12px; }
 .ai-invoice-table-heading p { margin: 4px 0 0; color: #8792a2; font-size: 9px; }
 .ai-file-name { color: #3f526f; font-size: 9px; overflow-wrap: anywhere; }
+.ai-api-message { margin: 10px 0; padding: 10px 12px; color: #8a3b35; border: 1px solid #f0d3d0; border-radius: 7px; background: #fff8f7; font-size: 10px; line-height: 1.5; }
+.ai-source-note a { color: #4b64c4; font-size: 10px; }
+.ai-review-fields { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 9px; margin: 10px 0 16px; }
+.ai-review-fields label, .ai-review-notes { display: grid; min-width: 0; gap: 5px; color: #758196; font-size: 9px; }
+.ai-review-fields input, .ai-review-fields select, .ai-review-notes textarea { width: 100%; min-width: 0; padding: 8px; color: #39475c; border: 1px solid #dfe4ec; border-radius: 6px; background: #fff; font: inherit; font-size: 10px; }
+.ai-line-review { margin: 8px 0; padding: 10px; border: 1px solid #edf0f4; border-radius: 7px; }
+.ai-line-review > strong { color: #56657a; font-size: 10px; }
+.ai-review-line-fields { grid-template-columns: repeat(3, minmax(0,1fr)); margin-bottom: 0; }
+.ai-line-summary { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 8px; margin: 9px 0 0; }
+.ai-line-summary div { min-width: 0; }
+.ai-line-summary dt { color: #8792a2; font-size: 8px; }
+.ai-line-summary dd { margin: 3px 0 0; color: #46546a; font-size: 9px; overflow-wrap: anywhere; }
+.ai-review-notes { margin-top: 12px; }
+.ai-checks { margin: 12px 0; padding: 10px 12px; border: 1px solid #e8ecf2; border-radius: 7px; background: #fbfcfd; }
+.ai-checks h3 { margin: 0 0 7px; color: #48576d; font-size: 10px; }
+.ai-checks p { margin: 5px 0; color: #8a6423; font-size: 9px; line-height: 1.45; }
+.ai-checks p.pass { color: #257457; }
 .ai-review-footnote { margin: 11px 0 0; color: #788598; font-size: 9px; line-height: 1.5; }
 .ai-invoice-modal { width: min(100%, 860px); }
 .ai-source-note { display: grid; gap: 5px; padding: 11px 12px; border: 1px solid #e7ebf2; border-radius: 7px; background: #fafbfd; }
@@ -762,6 +779,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 @media (max-width: 900px) {
   .ai-invoice-modal { width: min(100%, 720px); }
   .ai-invoice-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ai-review-fields { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .ai-line-summary { grid-template-columns: repeat(3,minmax(0,1fr)); }
 }
 
 @media (max-width: 600px) {
@@ -775,6 +794,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .ai-invoice-table-heading { align-items: flex-start; }
   .ai-invoice-modal { width: 100%; }
   .ai-invoice-fields { grid-template-columns: 1fr 1fr; }
+  .ai-review-fields, .ai-review-line-fields { grid-template-columns: 1fr 1fr; }
+  .ai-line-summary { grid-template-columns: 1fr 1fr; }
   .ai-invoice-modal .modal-actions { display: grid; grid-template-columns: 1fr 1fr; }
   .ai-invoice-modal .modal-actions .button:last-child { grid-column: 1 / -1; }
   .ai-chat-panel { min-height: 560px; }

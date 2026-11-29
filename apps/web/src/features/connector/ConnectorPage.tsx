@@ -5,10 +5,9 @@ import { Icon } from "../../components/Icon";
 import { PageHeader } from "../../components/PageHeader";
 import { Modal } from "../../components/Modal";
 import { StatusBadge } from "../../components/StatusBadge";
-import type { DemoFile } from "../../lib/mockData";
 
 type ConnectorStatus = "READ_SUCCESSFULLY" | "NEEDS_REVIEW" | "REPEATED_FILE" | "REJECTED";
-type ViewStatus = DemoFile["status"];
+type ViewStatus = "Processed" | "Flagged" | "Rejected" | "Duplicate";
 interface ApiFile {
   artifactId: string;
   fileName: string;
@@ -25,7 +24,15 @@ interface ApiFile {
   byteLength: number | null;
   sourceReference: string;
 }
-interface ConnectorFile extends DemoFile {
+interface ConnectorFile {
+  id: string;
+  name: string;
+  store: string;
+  type: string;
+  date: string;
+  records: string;
+  status: ViewStatus;
+  note: string;
   category: string;
   format: string;
   schemaVersion: string | null;

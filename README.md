@@ -1,6 +1,6 @@
 # Brightleaf Market — Retail Operations Platform
 
-Brightleaf Market is organized as a pnpm workspace monorepo orchestrated by Turborepo. This repository currently contains only application scaffolding and shared tooling configuration.
+Brightleaf Market is organized as a pnpm workspace monorepo orchestrated by Turborepo. The workspace contains the React operations UI, Express API, PostgreSQL-backed data foundation, worker, and shared TypeScript/configuration packages.
 
 ## Requirements
 
@@ -32,7 +32,13 @@ pnpm --filter @brightleaf/api dev
 pnpm --filter @brightleaf/worker dev
 ```
 
-The web app runs with Vite, the API starts an Express HTTP server, and the worker starts a minimal Node.js process. These entry points contain no business features or data integrations.
+The web app runs with Vite, the API starts an Express HTTP server, and the worker handles store data imports. The API uses the local PostgreSQL settings from `.env`.
+
+## AI invoice processing
+
+Invoice uploads are stored under `data/runtime/invoices/`; the original assignment files under `data/source/` are not changed. To enable extraction, add your Gemini API key to the root `.env` as `GEMINI_API_KEY=...` and optionally set `GEMINI_MODEL=gemini-3.8-flash`. Keep the key local and never commit `.env`. Restart the API after changing environment settings. Without the key, upload and record review remain available, while the API returns a clear configuration error for extraction.
+
+Invoices require human review and explicit financial verification. Extraction does not approve or post invoices. The business-question view remains demo content.
 
 ## Quality and builds
 
