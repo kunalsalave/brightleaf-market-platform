@@ -1,0 +1,17 @@
+node_modules/
+.corepack/
+.tool-bin/
+.tmp/
+dist/
+build/
+.turbo/
+coverage/
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+!.env.*.example
+/data/runtime/
+/data/source/*
+!/data/source/README.md
+!/data/source/.gitkeep

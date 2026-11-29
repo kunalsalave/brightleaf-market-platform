@@ -1,0 +1,33 @@
+{
+  "name": "@brightleaf/worker",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --env-file=../../.env --watch --experimental-strip-types src/index.ts",
+    "build": "tsc -p tsconfig.json",
+    "lint": "eslint .",
+    "test": "node --experimental-strip-types --test test/connector.test.ts test/connector-reader.test.ts test/transaction-import.test.ts test/transaction-calculation.test.ts test/summary-import.test.ts test/price-management.test.ts test/process-outbox.test.ts",
+    "import:tlog": "node --env-file=../../.env --experimental-strip-types src/connector/import-tlog.ts",
+    "import:summaries": "node --env-file=../../.env --experimental-strip-types src/connector/import-summaries.ts",
+    "import:shift": "node --env-file=../../.env --experimental-strip-types src/connector/import-summaries.ts SHIFT",
+    "import:eod": "node --env-file=../../.env --experimental-strip-types src/connector/import-summaries.ts EOD",
+    "calculate:tlog": "node --env-file=../../.env --experimental-strip-types src/connector/calculate-tlog.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "start": "node --env-file=../../.env dist/index.js",
+    "clean": "rimraf dist *.tsbuildinfo"
+  },
+  "dependencies": {
+    "@brightleaf/shared": "workspace:*",
+    "csv-parse": "^6.1.0",
+    "pg": "^8.13.3",
+    "saxes": "^6.0.0"
+  },
+  "devDependencies": {
+    "@brightleaf/config": "workspace:*",
+    "@types/node": "^22.13.10",
+    "@types/pg": "^8.11.11",
+    "rimraf": "^6.0.1",
+    "typescript": "^5.8.2"
+  }
+}

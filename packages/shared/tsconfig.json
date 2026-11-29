@@ -1,0 +1,4 @@
+{
+  "extends": "@brightleaf/config/typescript/base.json",
+  "include": ["src/**/*.ts"]
+}

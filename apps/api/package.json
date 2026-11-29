@@ -1,0 +1,33 @@
+{
+  "name": "@brightleaf/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --env-file=../../.env --watch --experimental-strip-types src/server.ts",
+    "build": "tsc -p tsconfig.json",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.test.json",
+    "start": "node --env-file=../../.env dist/server.js",
+    "test": "node --experimental-strip-types --test test/config.test.ts test/api.test.ts test/dashboard.test.ts test/reconciliation.test.ts test/price-management.test.ts test/price-management-api.test.ts test/migration-definition.test.ts test/database.integration.test.ts test/master-data-import.test.ts",
+    "migrate": "node --env-file=../../.env --experimental-strip-types src/database/migrate.ts",
+    "migrate:status": "node --env-file=../../.env --experimental-strip-types src/database/migrate-status.ts",
+    "import:master-data": "node --env-file=../../.env --experimental-strip-types src/database/import-master-data.ts",
+    "clean": "rimraf dist *.tsbuildinfo"
+  },
+  "dependencies": {
+    "@brightleaf/shared": "workspace:*",
+    "csv-parse": "^6.1.0",
+    "express": "^5.1.0",
+    "pg": "^8.13.3",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@brightleaf/config": "workspace:*",
+    "@types/express": "^5.0.1",
+    "@types/node": "^22.13.10",
+    "@types/pg": "^8.11.11",
+    "rimraf": "^6.0.1",
+    "typescript": "^5.8.2"
+  }
+}

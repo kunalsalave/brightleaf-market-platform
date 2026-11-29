@@ -1,0 +1,5 @@
+{
+  "extends": "@brightleaf/config/typescript/react-app.json",
+  "compilerOptions": {},
+  "include": ["src"]
+}
