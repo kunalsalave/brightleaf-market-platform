@@ -33,7 +33,7 @@ export const guidedTourSteps: GuidedTourStep[] = [
   },
   {
     title: "Check Store Data",
-    description: "Store hubs generate files with sales, shift, and daily summary information. This section shows the status of example files and explains what each status means. Use the store, received-date, or status filters, then open Details to see what happened. This preview does not import files.",
+    description: "Store hubs generate files with sales, shift, and daily summary information. This section shows files recorded by the connector and explains each processing status. Use the store, received-date, or status filters, then open Details to review a file and its recorded result.",
     target: "nav-connector",
     route: "/connector",
   },
@@ -45,13 +45,13 @@ export const guidedTourSteps: GuidedTourStep[] = [
   },
   {
     title: "Review Item Prices",
-    description: "Review current prices and example proposed changes for store items. Search or filter the list, then open Details to compare prices. You can create a local preview draft, but this demo does not send price changes to a store.",
+    description: "Review catalog prices and saved price-change requests. Search or filter the list, then open Details to compare prices and review hub responses. A new request is saved as a draft; submitting it writes a ChangeFile to the configured working inbox and waits for a hub response.",
     target: "nav-price-management",
     route: "/price-management",
   },
   {
     title: "Review Invoices and Ask Questions",
-    description: "Use Supplier Invoice Processing to upload an invoice, review extracted values against the original, and verify financial checks. The Questions tab still contains fixed examples and is not connected to live business data.",
+    description: "Use Supplier Invoice Processing to upload an invoice, review any extracted values against the original, and check financial results. Extraction requires a configured Gemini service. Business Q&A is not connected, so it does not provide answers yet.",
     target: "nav-ai-features",
     route: "/ai-features",
   },

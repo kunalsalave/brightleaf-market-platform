@@ -40,8 +40,13 @@ import { InvoiceService } from "./modules/ai/invoice.service.ts";
 import { GeminiInvoiceExtractionProvider } from "./modules/ai/invoice-extractor.ts";
 import { InvoiceController } from "./modules/ai/invoice.controller.ts";
 import { createInvoiceRouter } from "./modules/ai/invoice.routes.ts";
+import { BusinessQuestionRepository } from "./modules/ai/business-question.repository.ts";
+import { BusinessQuestionService } from "./modules/ai/business-question.service.ts";
+import { GeminiBusinessQuestionInterpreter, type BusinessQuestionInterpreter } from "./modules/ai/business-question.provider.ts";
+import { BusinessQuestionController } from "./modules/ai/business-question.controller.ts";
+import { createBusinessQuestionRouter } from "./modules/ai/business-question.routes.ts";
 
-export function createApp(config: AppConfig, pool: Pick<Pool, "query">, logger: Logger) {
+export function createApp(config: AppConfig, pool: Pick<Pool, "query">, logger: Logger, businessQuestionInterpreter?: BusinessQuestionInterpreter) {
   const app = express();
   const repository = new SystemRepository(pool);
   const service = new SystemService(repository, logger);
@@ -53,6 +58,7 @@ export function createApp(config: AppConfig, pool: Pick<Pool, "query">, logger: 
   const reconciliationController = new ReconciliationController(new ReconciliationService(new ReconciliationRepository(pool)));
   const priceManagementController = new PriceManagementController(new PriceManagementService(new PriceManagementRepository(pool as Pool), new PriceChangeInboxPublisher(config)));
   const invoiceController = new InvoiceController(new InvoiceService(new InvoiceRepository(pool as Pool), new GeminiInvoiceExtractionProvider(config.geminiApiKey, config.geminiModel), config));
+  const businessQuestionController = new BusinessQuestionController(new BusinessQuestionService(new BusinessQuestionRepository(pool), businessQuestionInterpreter ?? new GeminiBusinessQuestionInterpreter(config.geminiApiKey, config.geminiModel)));
 
   app.disable("x-powered-by");
   app.use(requestLogger(logger));
@@ -66,6 +72,7 @@ export function createApp(config: AppConfig, pool: Pick<Pool, "query">, logger: 
   app.use("/api/reconciliation", createReconciliationRouter(reconciliationController));
   app.use("/api/price-management", createPriceManagementRouter(priceManagementController));
   app.use("/api/ai/invoices", createInvoiceRouter(invoiceController, config));
+  app.use("/api/ai/business-questions", createBusinessQuestionRouter(businessQuestionController));
   app.use(notFound);
   app.use(errorHandler(logger));
   return app;

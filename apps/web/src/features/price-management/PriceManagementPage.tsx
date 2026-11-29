@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react
 import { DataTable, type DataColumn } from "../../components/DataTable";
 import { FilterBar } from "../../components/FilterBar";
 import { Icon } from "../../components/Icon";
+import { LoadingState } from "../../components/LoadingState";
 import { Modal } from "../../components/Modal";
 import { PageHeader } from "../../components/PageHeader";
 import { StatusBadge } from "../../components/StatusBadge";
@@ -116,6 +117,7 @@ export function PriceManagementPage({ selectedStore }: { selectedStore: string }
       if (statusFilter) query.set("status", statusFilter);
       setList(await request<ListResult>(`/api/price-management?${query.toString()}`));
     } catch (reason) {
+      setList(null);
       setError(reason instanceof Error ? reason.message : "Price changes could not be loaded.");
     } finally { setLoading(false); }
   }, [storeFilter, statusFilter]);
@@ -206,7 +208,7 @@ export function PriceManagementPage({ selectedStore }: { selectedStore: string }
     <section className="connector-summary price-summary" aria-label="Price change totals">
       <div className="connector-summary-heading"><h2>Price change summary</h2></div>
       <div className="connector-summary-grid price-summary-grid">
-        {[["Total price changes", "total", "All recorded requests"],["Draft", "DRAFT", "Not sent to a hub"],["Pending application", "pending", "Submitted, awaiting response"],["Successfully applied", "APPLIED", "Confirmed by a hub"],["Rejected", "REJECTED", "Rejected by a hub"],["Needs review", "NEEDS_REVIEW", "Missing or conflicting evidence"]].map(([label,key,help]) => <article className="connector-summary-card" key={key}><h3>{label}</h3><strong>{loading ? "—" : key === "pending" ? (list?.summary.SUBMITTED ?? 0) + (list?.summary.PENDING ?? 0) : list?.summary[key as keyof ListResult["summary"]] ?? 0}</strong><p>{help}</p></article>)}
+        {[["Total price changes", "total", "All recorded requests"],["Draft", "DRAFT", "Not sent to a hub"],["Pending application", "pending", "Submitted, awaiting response"],["Successfully applied", "APPLIED", "Confirmed by a hub"],["Rejected", "REJECTED", "Rejected by a hub"],["Needs review", "NEEDS_REVIEW", "Missing or conflicting evidence"]].map(([label,key,help]) => <article className="connector-summary-card" key={key}><h3>{label}</h3><strong>{loading ? "—" : error || !list ? "Not available" : key === "pending" ? list.summary.SUBMITTED + list.summary.PENDING : list.summary[key as keyof ListResult["summary"]]}</strong><p>{help}</p></article>)}
       </div>
     </section>
     <section className="panel">
@@ -216,13 +218,12 @@ export function PriceManagementPage({ selectedStore }: { selectedStore: string }
         <label className="filter-select-wrap"><span className="sr-only">Filter by status</span><select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}><option value="">All statuses</option>{Object.entries(statusLabels).map(([value,label]) => <option value={value} key={value}>{label}</option>)}</select><Icon name="chevron-down" size={14} /></label>
       </FilterBar>
       {error ? <EmptyState icon="files" title="Price changes could not be loaded" description={error} action={<button className="button button-secondary" type="button" onClick={() => void loadList()}>Try again</button>} />
-        : loading ? <div className="price-loading" role="status">Loading price changes…</div>
-          : <><DataTable columns={columns} rows={visibleChanges} onRowClick={(row) => void openDetails(row)} emptyMessage="No price changes match these filters." /><div className="table-footer"><span>{visibleChanges.length} {visibleChanges.length === 1 ? "change item" : "change items"}</span></div></>}
+        : <><DataTable loading={loading} loadingMessage="Loading price changes…" columns={columns} rows={visibleChanges} onRowClick={(row) => void openDetails(row)} emptyMessage="No price changes match these filters." /><div className="table-footer"><span>{loading ? "Loading price change records…" : `${visibleChanges.length} ${visibleChanges.length === 1 ? "change item" : "change items"}`}</span></div></>}
     </section>
 
     {selected && <Modal titleId="price-details-title" descriptionId="price-details-description" className="file-details-modal" onClose={() => setSelected(null)}>
       <div className="modal-heading"><div><span className="eyebrow">{selected.changeId}</span><h2 id="price-details-title">Price change details</h2><p>{selected.storeId} · {selected.storeName}</p></div><button className="icon-button" aria-label="Close price change details" onClick={() => setSelected(null)}><Icon name="close" /></button></div>
-      {detailsLoading ? <p role="status">Loading details…</p> : <>
+      {detailsLoading ? <LoadingState compact title="Loading price change details" /> : <>
         <div className="file-details-grid">
           <div className="file-detail-field"><span>Status</span><StatusBadge status={selected.status} tone={statusTones[selected.status]} label={statusLabels[selected.status]} /></div>
           <div className="file-detail-field"><span>Created</span><strong>{dateTime(selected.createdAt)}</strong></div>
@@ -250,8 +251,8 @@ export function PriceManagementPage({ selectedStore }: { selectedStore: string }
       {draftError && <div className="inline-error" role="alert">{draftError}</div>}
       {!draftReview ? <form onSubmit={reviewDraft} className="form-stack">
         <label className="form-field"><span>Store</span><select value={draftStore} onChange={(event) => setDraftStore(event.target.value)}><option value="BL01">BL01 Riverside</option><option value="BL02">BL02 Old Town</option></select></label>
-        {catalogError ? <div className="inline-error" role="alert">{catalogError} <button className="button button-secondary" type="button" onClick={() => setCatalogRetry((value) => value+1)}>Retry</button></div>
-          : <label className="form-field"><span>Existing item</span><select value={itemKey} onChange={(event) => setItemKey(event.target.value)} required disabled={catalogLoading}><option value="">{catalogLoading ? "Loading store catalog…" : catalog.length ? "Choose an item" : "No active catalog items available"}</option>{catalog.map((item) => <option key={`${item.itemCode}/${item.variant}`} value={`${item.itemCode}/${item.variant}`}>{item.itemName} · {item.itemCode} · {item.variant}</option>)}</select></label>}
+        {catalogLoading ? <LoadingState compact title="Loading store catalog" /> : catalogError ? <div className="inline-error" role="alert">{catalogError} <button className="button button-secondary" type="button" onClick={() => setCatalogRetry((value) => value+1)}>Retry</button></div>
+          : <label className="form-field"><span>Existing item</span><select value={itemKey} onChange={(event) => setItemKey(event.target.value)} required><option value="">{catalog.length ? "Choose an item" : "No active catalog items available"}</option>{catalog.map((item) => <option key={`${item.itemCode}/${item.variant}`} value={`${item.itemCode}/${item.variant}`}>{item.itemName} · {item.itemCode} · {item.variant}</option>)}</select></label>}
         {selectedCatalogItem && <div className="review-change-box"><strong>{selectedCatalogItem.itemName} · {selectedCatalogItem.itemCode}/{selectedCatalogItem.variant}</strong><span>Department: {selectedCatalogItem.department ?? selectedCatalogItem.departmentCode}</span><span>Current price: {formatMoney(selectedCatalogItem.currentPrice)}</span></div>}
         <label className="form-field"><span>New price</span><div className="money-input"><span>$</span><input inputMode="decimal" value={proposedPrice} onChange={(event) => setProposedPrice(event.target.value)} placeholder="0.00" aria-describedby="price-format-help" required /></div></label>
         <p className="form-hint" id="price-format-help">The exchange format accepts prices from $0.01 to $999.99 with two decimal places. A reason field is not defined in the supplied specification.</p>

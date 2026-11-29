@@ -50,7 +50,7 @@ export function App() {
         />
       );
       case "/price-management": return <PriceManagementPage selectedStore={store} />;
-      case "/ai-features": return <AIFeaturesPage selectedStore={store} />;
+      case "/ai-features": return <AIFeaturesPage selectedStore={store} businessDate={businessDate} />;
       default: return <DashboardPage selectedStore={store} businessDate={businessDate} />;
     }
   })();

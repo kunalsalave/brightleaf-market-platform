@@ -66,22 +66,12 @@ export function AppLayout({
             >
               <Icon name={route.icon} size={19} />
               <span>{route.label}</span>
-              {route.href === "/connector" && <span className="nav-count">4</span>}
             </a>
           ))}
         </nav>
 
-        <div className="sidebar-bottom">
-          <div className="hub-status-card">
-            <span className="hub-status-dot" />
-            <div><strong>Hub connection</strong><small>Demo environment</small></div>
-            <span className="hub-status-indicator">●</span>
-          </div>
-          <div className="sidebar-user">
-            <span className="avatar avatar-sidebar">OP</span>
-            <span className="user-copy"><strong>Operations team</strong><small>Head office</small></span>
-          </div>
-        </div>
+        <div className="sidebar-spacer" />
+
         <button
           className="collapse-button"
           onClick={() => setCollapsed((value) => !value)}
@@ -121,11 +111,6 @@ export function AppLayout({
             <button className="button button-secondary take-tour-button" onClick={onTakeTour} aria-label="Take a Tour">
               <Icon name="help" size={16} /><span>Take a Tour</span>
             </button>
-            <div className="profile-button" aria-label="Operations team profile">
-              <span className="avatar">OP</span>
-              <span className="profile-copy"><strong>Operations</strong><small>Head office</small></span>
-              <Icon name="chevron-down" size={15} />
-            </div>
           </div>
         </header>
 

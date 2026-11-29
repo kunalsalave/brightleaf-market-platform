@@ -7,6 +7,7 @@ import { parseEnvironment } from "../src/config/environment.ts";
 import { apiVersion, applicationName } from "../src/constants/application.ts";
 import { errorHandler } from "../src/middlewares/error-handler.ts";
 import { createLogger } from "../src/utils/logger.ts";
+import { ConnectorRepository } from "../src/modules/connector/connector.repository.ts";
 import type { Request, Response } from "express";
 
 const config = parseEnvironment({ NODE_ENV: "test", TEST_DATABASE_URL: "postgresql://localhost/brightleaf_test" });
@@ -65,6 +66,20 @@ test("Connector files endpoint returns a paginated data envelope", async () => {
     assert.deepEqual(body.data.files, []);
     assert.deepEqual(body.data.pagination, { total: 0, limit: 10, offset: 0 });
   });
+});
+
+test("Connector queries include only store-hub file categories, not supplier invoices", async () => {
+  const statements: string[] = [];
+  const repository = new ConnectorRepository({
+    query: async (sql: string) => { statements.push(sql); return { rows: [] }; },
+  } as unknown as Pick<Pool, "query">);
+
+  await repository.list({ limit: 10, offset: 0 });
+  await repository.findById("1");
+
+  assert.equal(statements.length, 4);
+  assert.ok(statements.every((sql) => sql.includes("a.category = ANY(")));
+  assert.ok(statements.every((sql) => !sql.includes("NOT LIKE 'MASTER_%'")));
 });
 
 test("Connector files endpoint rejects unsupported status filters", async () => {

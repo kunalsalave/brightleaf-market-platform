@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { DataTable, type DataColumn } from "../../components/DataTable";
+import { LoadingState } from "../../components/LoadingState";
 import { PageHeader } from "../../components/PageHeader";
 import { StatusBadge } from "../../components/StatusBadge";
 
@@ -122,7 +123,7 @@ export function DashboardPage({ selectedStore, businessDate }: { selectedStore: 
     <>
       <PageHeader title="Dashboard" description="View your store’s daily business in one place." showTitle={false} />
 
-      {loading && <div className="dashboard-state" role="status">Loading dashboard data…</div>}
+      {loading && <LoadingState title="Loading your dashboard" description="Getting store totals, transaction counts, and file status." />}
       {error && <div className="dashboard-error" role="alert"><div><strong>Dashboard data could not be loaded.</strong><p>{error}</p></div><button className="button button-secondary" onClick={() => setRefreshKey((key) => key + 1)}>Try again</button></div>}
 
       {data && (

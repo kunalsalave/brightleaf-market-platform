@@ -44,6 +44,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .brand-copy small { margin-top: 5px; color: #90a0bc; font-size: 8px; font-weight: 700; letter-spacing: 1.4px; }
 .sidebar-section-label { margin: 39px 12px 12px; color: #7686a1; font-size: 9px; font-weight: 700; letter-spacing: 1.45px; }
 .primary-nav { display: grid; gap: 5px; }
+.sidebar-spacer { flex: 1; }
 .nav-link { position: relative; display: flex; min-height: 46px; align-items: center; gap: 13px; padding: 0 12px; color: #aebbd0; border: 1px solid transparent; border-radius: 9px; font-size: 13px; font-weight: 500; transition: color .16s ease, background .16s ease; }
 .nav-link:hover { color: white; background: rgb(255 255 255 / 6%); }
 .nav-link-active { color: white; border-color: rgb(114 146 245 / 17%); background: linear-gradient(90deg,rgb(75 106 209 / 28%),rgb(75 106 209 / 12%)); }
@@ -775,6 +776,18 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .ai-chat-history .chat-message { width: min(100%, 900px); }
 .ai-chat-history .evidence-preview { overflow-wrap: anywhere; }
 .ai-chat-panel .chat-disclaimer { line-height: 1.5; }
+.business-answer { width: min(100%, 900px); padding: 16px; border: 1px solid #e3e8f1; border-radius: 10px; background: #fff; color: #53627a; font-size: 12px; line-height: 1.6; }
+.business-answer h3 { margin: 0 0 7px; color: #24324a; font-size: 16px; }
+.business-answer h4 { margin: 14px 0 5px; color: #34435c; font-size: 12px; }
+.business-answer p { margin: 4px 0; }
+.business-answer ul { margin: 4px 0; padding-left: 19px; }
+.business-answer-scope { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 13px 0; }
+.business-answer-scope > div { min-width: 0; padding: 8px; border-radius: 7px; background: #f7f8fb; }
+.business-answer-scope dt { color: #7a879a; font-size: 10px; }
+.business-answer-scope dd { margin: 2px 0 0; color: #34435c; font-weight: 600; overflow-wrap: anywhere; }
+.business-answer-caveat { padding: 9px 10px; border-left: 3px solid #d49b35; border-radius: 5px; background: #fff9ed; }
+.business-source-list { overflow-wrap: anywhere; }
+.ai-chat-panel .chat-disclaimer { margin: 9px 18px 15px; color: #7c8798; font-size: 10px; }
 
 @media (max-width: 900px) {
   .ai-invoice-modal { width: min(100%, 720px); }
@@ -802,4 +815,135 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .ai-chat-panel .chat-heading { align-items: flex-start; padding: 14px; }
   .ai-question-intro, .ai-suggestions { margin-inline: 13px; }
   .ai-chat-history { min-height: 190px; padding: 14px; }
+  .business-answer { padding: 12px; font-size: 11px; }
+  .business-answer-scope { grid-template-columns: 1fr; }
+  .ai-chat-panel .chat-disclaimer { margin-inline: 13px; }
+}
+
+/* Readability and hierarchy polish across the five application modules. */
+:root {
+  --page: #f6f8fb;
+  --line: #e4e9f1;
+  --shadow: 0 1px 2px rgb(18 36 64 / 3%), 0 8px 24px rgb(18 36 64 / 4%);
+}
+
+.topbar { min-height: 78px; }
+.topbar-page-title { font-size: 18px; letter-spacing: -.35px; }
+.topbar-controls { gap: 12px; }
+.top-control { min-height: 44px; padding-inline: 12px; border-color: #e7ebf2; background: #fff; }
+.top-control select, .top-control input[type="date"] { font-size: 13px; }
+.top-control-label { font-size: 10px; }
+.icon-button { width: 40px; height: 40px; }
+.take-tour-button { min-height: 42px; padding-inline: 13px; font-size: 13px; }
+.main-content { padding-top: 30px; }
+.demo-banner { min-height: 44px; margin-bottom: 28px; padding: 10px 14px; font-size: 13px; }
+.demo-pill { padding: 5px 8px; font-size: 10px; }
+.page-heading { margin-bottom: 26px; }
+.page-heading h1 { font-size: clamp(28px, 2.2vw, 34px); letter-spacing: -1px; }
+.page-heading p { max-width: 760px; font-size: 14px; line-height: 1.6; }
+.button { min-height: 42px; padding-inline: 15px; border-radius: 8px; font-size: 13px; }
+.panel { margin-bottom: 20px; padding: 23px 24px; border-radius: 12px; box-shadow: var(--shadow); }
+.panel-heading { margin-bottom: 20px; }
+.panel-heading h2, .subsection-heading h3, .upload-copy h2, .chat-heading h2 { font-size: 16px; }
+.panel-heading p, .subsection-heading p, .chat-heading p { font-size: 13px; line-height: 1.55; }
+.filter-bar { gap: 12px; margin-bottom: 17px; }
+.search-field, .filter-select-wrap, .connector-date-filter { min-height: 42px; border-radius: 8px; }
+.search-field input, .filter-select-wrap select, .connector-date-filter span, .connector-date-filter input { font-size: 13px; }
+.data-table th { height: 44px; padding-inline: 13px; font-size: 11px; letter-spacing: .01em; }
+.data-table td { padding: 13px; font-size: 13px; }
+.store-cell strong, .file-cell strong, .item-cell strong, .table-strong { font-size: 13px; }
+.store-cell small, .file-cell small, .item-cell small { font-size: 11px; }
+.status-badge { min-height: 25px; padding: 4px 9px; font-size: 11px; }
+.table-open-button, .text-link { font-size: 12px; }
+.page-footer { padding-top: 20px; font-size: 11px; }
+.notification-popover strong { font-size: 13px; }
+.notification-popover p { font-size: 12px; }
+.dashboard-summary-heading h2 { font-size: 15px; }
+.dashboard-demo-label, .dashboard-live-label { font-size: 10px; }
+.dashboard-metrics { gap: 15px; }
+.dashboard-metric-card { min-height: 142px; padding: 20px; border-radius: 11px; }
+.dashboard-metric-card h3, .reconciliation-summary-card h3 { font-size: 13px; }
+.dashboard-metric-card > strong { font-size: clamp(22px, 2.2vw, 28px); }
+.dashboard-metric-card p, .dashboard-definition, .dashboard-data-note { font-size: 12px; line-height: 1.55; }
+.dashboard-attention-item strong, .coverage-callout strong { font-size: 13px; }
+.dashboard-attention-item p, .coverage-callout p { font-size: 12px; line-height: 1.55; }
+.connector-summary-card { min-height: 122px; padding: 20px; border-radius: 11px; }
+.connector-summary-card h3 { font-size: 13px; }
+.connector-summary-card > strong { font-size: 26px; }
+.connector-summary-card p, .connector-help-card p, .connector-steps p { font-size: 12px; line-height: 1.55; }
+.reconciliation-summary-grid { gap: 14px; }
+.reconciliation-summary-card { min-height: 166px; padding: 18px; border-radius: 11px; }
+.reconciliation-summary-card > strong { font-size: 23px; }
+.reconciliation-summary-value > span { font-size: 11px; }
+.reconciliation-summary-value > strong { font-size: 17px; }
+.reconciliation-summary-card > p, .reconciliation-summary-note, .reconciliation-table-note { font-size: 12px; line-height: 1.55; }
+.coverage-callout { padding: 16px 18px; border-radius: 11px; }
+.snapshot-strip { padding: 15px 17px; border-radius: 11px; }
+.snapshot-strip strong { font-size: 13px; }
+.snapshot-strip > div span { font-size: 11px; }
+.file-detail-field > span, .reconciliation-modal-grid span { font-size: 12px; }
+.file-detail-field > strong, .reconciliation-modal-grid strong { font-size: 13px; }
+.modal-heading h2 { font-size: 21px; }
+.modal-heading p { font-size: 13px; }
+.form-field { font-size: 12px; }
+.form-field input, .ai-review-fields input, .ai-review-fields select, .ai-review-notes textarea { min-height: 42px; font-size: 13px; }
+.form-hint, .inline-error, .ai-api-message, .ai-invoice-warning { font-size: 12px; line-height: 1.55; }
+.ai-drop-copy strong, .ai-invoice-table-heading h3 { font-size: 14px; }
+.ai-drop-copy > span, .ai-drop-copy small, .ai-invoice-table-heading p, .ai-file-name { font-size: 12px; }
+.ai-source-note strong, .ai-review-fields label, .ai-review-notes, .ai-line-review > strong, .ai-checks h3 { font-size: 12px; }
+.ai-source-note span, .ai-source-note small, .ai-line-summary dd, .ai-review-footnote, .ai-confirm-note, .ai-review-state { font-size: 12px; }
+.ai-line-summary dt, .ai-line-notes, .ai-checks p, .ai-question-intro, .ai-suggestions > strong, .ai-suggestions button { font-size: 11px; }
+.ai-tabs { margin-bottom: 20px; }
+.ai-tab { min-height: 46px; font-size: 13px; }
+.upload-panel, .ai-dropzone { padding: 17px; border-radius: 10px; }
+.invoice-list-item { padding: 14px; border-radius: 10px; }
+.invoice-list-copy strong { font-size: 12px; }
+.invoice-list-copy small { font-size: 11px; }
+
+@media (max-width: 760px) {
+  .topbar { min-height: 66px; padding-inline: 13px; }
+  .topbar-page-title { font-size: 16px; }
+  .topbar-controls { gap: 6px; }
+  .top-control { min-height: 38px; padding-inline: 8px; }
+  .top-control select, .top-control input[type="date"] { font-size: 12px; }
+  .icon-button { width: 36px; height: 36px; }
+  .take-tour-button { min-height: 38px; padding-inline: 9px; font-size: 12px; }
+  .main-content { padding: 19px 14px 16px; }
+  .demo-banner { gap: 7px; margin-bottom: 21px; padding: 10px; font-size: 12px; }
+  .page-heading { gap: 10px; margin-bottom: 20px; }
+  .page-heading h1 { font-size: 27px; }
+  .page-heading p { font-size: 13px; }
+  .panel { margin-bottom: 15px; padding: 18px 15px; border-radius: 11px; }
+  .panel-heading { margin-bottom: 16px; }
+  .panel-heading h2, .subsection-heading h3 { font-size: 15px; }
+  .panel-heading p, .subsection-heading p { font-size: 12px; }
+  .data-table th { font-size: 11px; }
+  .data-table td { padding: 12px 10px; font-size: 12px; }
+  .dashboard-metric-card { min-height: 128px; padding: 15px; }
+  .dashboard-metric-card h3, .reconciliation-summary-card h3, .connector-summary-card h3 { font-size: 12px; }
+  .dashboard-metric-card p, .dashboard-definition, .dashboard-attention-item p, .reconciliation-summary-card > p { font-size: 11px; }
+  .connector-summary-card { min-height: 108px; padding: 14px; }
+  .connector-summary-card > strong { font-size: 23px; }
+  .reconciliation-summary-card { min-height: 145px; padding: 13px; }
+  .reconciliation-summary-value > strong { font-size: 15px; }
+  .modal-card { padding: 19px; border-radius: 14px; }
+}
+
+.loading-state { display: flex; min-height: 88px; align-items: center; gap: 14px; margin: 0 0 16px; padding: 18px 20px; border: 1px solid var(--line); border-radius: 12px; background: #fff; box-shadow: var(--shadow); }
+.loading-state-compact { min-height: 48px; margin: 0; padding: 10px 2px; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+.loading-spinner { display: inline-block; width: 20px; height: 20px; flex: 0 0 auto; border: 2px solid #dfe6f7; border-top-color: var(--blue); border-radius: 50%; animation: brightleaf-spin .8s linear infinite; }
+.loading-state-compact .loading-spinner, .table-loading-announcement .loading-spinner { width: 17px; height: 17px; border-width: 2px; }
+.loading-copy { display: grid; gap: 4px; color: #738198; font-size: 12px; line-height: 1.45; }
+.loading-copy strong { color: #334258; font-size: 13px; font-weight: 650; }
+.loading-state-compact .loading-copy { font-size: 11px; }
+.loading-state-compact .loading-copy strong { font-size: 12px; }
+.table-scroll[aria-busy="true"] { cursor: progress; }
+.table-loading-announcement td { padding: 12px 14px; color: #65748c; background: #fbfcfe; font-size: 12px; }
+.table-loading-announcement td > span { display: inline-flex; align-items: center; gap: 9px; }
+.table-skeleton-row td { height: 49px; }
+.table-skeleton-bar { display: block; height: 10px; max-width: 180px; border-radius: 999px; background: linear-gradient(100deg, #edf1f7 20%, #f7f9fc 38%, #edf1f7 56%); background-size: 220% 100%; animation: brightleaf-shimmer 1.5s ease-in-out infinite; }
+@keyframes brightleaf-spin { to { transform: rotate(360deg); } }
+@keyframes brightleaf-shimmer { to { background-position-x: -220%; } }
+@media (prefers-reduced-motion: reduce) {
+  .loading-spinner, .table-skeleton-bar { animation: none; }
 }

@@ -13,6 +13,8 @@ interface DataTableProps<T extends { id: string }> {
   rows: T[];
   onRowClick?: (row: T) => void;
   emptyMessage?: string;
+  loading?: boolean;
+  loadingMessage?: string;
 }
 
 export function DataTable<T extends { id: string }>({
@@ -20,9 +22,11 @@ export function DataTable<T extends { id: string }>({
   rows,
   onRowClick,
   emptyMessage = "Nothing to show. Try changing the search or filter.",
+  loading = false,
+  loadingMessage = "Loading records…",
 }: DataTableProps<T>) {
   return (
-    <div className="table-scroll" role="region" aria-label="Data table" tabIndex={0}>
+    <div className="table-scroll" role="region" aria-label="Data table" aria-busy={loading} tabIndex={0}>
       <table className="data-table">
         <thead>
           <tr>
@@ -34,7 +38,20 @@ export function DataTable<T extends { id: string }>({
           </tr>
         </thead>
         <tbody>
-          {rows.length === 0 ? (
+          {loading ? (
+            <>
+              <tr className="table-loading-announcement"><td colSpan={columns.length}><span role="status"><span className="loading-spinner" aria-hidden="true" />{loadingMessage}</span></td></tr>
+              {Array.from({ length: 4 }, (_, rowIndex) => (
+                <tr key={`loading-${rowIndex}`} className="table-skeleton-row" aria-hidden="true">
+                  {columns.map((column, columnIndex) => (
+                    <td key={column.key} className={column.align === "right" ? "align-right" : undefined}>
+                      <span className="table-skeleton-bar" style={{ width: `${42 + ((rowIndex * 13 + columnIndex * 17) % 43)}%` }} />
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </>
+          ) : rows.length === 0 ? (
             <tr><td className="empty-cell" colSpan={columns.length}>{emptyMessage}</td></tr>
           ) : rows.map((row) => (
             <tr

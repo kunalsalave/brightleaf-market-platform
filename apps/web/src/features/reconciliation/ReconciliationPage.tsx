@@ -122,9 +122,8 @@ export function ReconciliationPage({
           </select><Icon name="chevron-down" size={14} />
         </label>
       </FilterBar>
-      {loading && <div className="dashboard-state" role="status">Loading reconciliation data…</div>}
       {error && <div className="dashboard-state dashboard-state-error" role="alert"><p>{error}</p><button type="button" className="button button-secondary" onClick={() => setRetryKey((key) => key + 1)}>Retry</button></div>}
-      {!loading && !error && <DataTable columns={columns} rows={rows} onRowClick={({ store }) => setSelected(store)}
+      {!error && <DataTable loading={loading} loadingMessage="Loading reconciliation records…" columns={columns} rows={rows} onRowClick={({ store }) => setSelected(store)}
         emptyMessage="No saved reconciliation reports match this store and date." />}
       <p className="reconciliation-table-note">A comparison is available only when both sources report compatible values. TLOG values include recorded review-required transactions where the saved calculation includes them; the review count remains visible.</p>
     </section>

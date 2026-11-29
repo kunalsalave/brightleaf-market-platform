@@ -9,7 +9,7 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.test.json",
     "start": "node --env-file=../../.env dist/server.js",
-    "test": "node --experimental-strip-types --test test/config.test.ts test/api.test.ts test/dashboard.test.ts test/reconciliation.test.ts test/price-management.test.ts test/price-management-api.test.ts test/migration-definition.test.ts test/database.integration.test.ts test/master-data-import.test.ts test/invoice-processing.test.ts test/invoice-api.test.ts",
+    "test": "node --experimental-strip-types --test test/config.test.ts test/api.test.ts test/dashboard.test.ts test/reconciliation.test.ts test/price-management.test.ts test/price-management-api.test.ts test/migration-definition.test.ts test/database.integration.test.ts test/master-data-import.test.ts test/invoice-processing.test.ts test/invoice-api.test.ts test/business-question.test.ts",
     "migrate": "node --env-file=../../.env --experimental-strip-types src/database/migrate.ts",
     "migrate:status": "node --env-file=../../.env --experimental-strip-types src/database/migrate-status.ts",
     "import:master-data": "node --env-file=../../.env --experimental-strip-types src/database/import-master-data.ts",

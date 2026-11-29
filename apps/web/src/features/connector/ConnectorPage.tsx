@@ -94,7 +94,7 @@ function toConnectorFile(file: ApiFile): ConnectorFile {
   };
 }
 
-function FileSummaryCard({ title, value, explanation, tone }: { title: string; value: number; explanation: string; tone?: string }) {
+function FileSummaryCard({ title, value, explanation, tone }: { title: string; value: number | string; explanation: string; tone?: string }) {
   return <article className="connector-summary-card"><h3>{title}</h3><strong className={tone ? `connector-summary-value-${tone}` : undefined}>{value}</strong><p>{explanation}</p></article>;
 }
 
@@ -113,6 +113,8 @@ export function ConnectorPage({ selectedStore }: { selectedStore: string }) {
     if (selectedStore !== "all") query.set("storeId", selectedStore);
     setLoadState("loading");
     setLoadMessage("");
+    setFiles([]);
+    setSelectedFile(null);
     fetch(`/api/connector/files?${query.toString()}`, { signal: abort.signal })
       .then(async (response) => {
         const payload = await response.json() as { success?: boolean; data?: { files?: ApiFile[] }; error?: { message?: string } };
@@ -160,10 +162,10 @@ export function ConnectorPage({ selectedStore }: { selectedStore: string }) {
     <section className="connector-summary" aria-label="Store file overview">
       <div className="connector-summary-heading"><h2>Store file overview</h2><span className="dashboard-demo-label">{loadState === "ready" ? "LIVE FILE RECORDS" : loadState === "loading" ? "CONNECTING" : "LIVE DATA UNAVAILABLE"}</span></div>
       <div className="connector-summary-grid">
-        <FileSummaryCard title="Total Files" value={counts.total} explanation="Recorded files in this view." />
-        <FileSummaryCard title="Successfully Read" value={counts.Processed} explanation="Files read and checked." tone="success" />
-        <FileSummaryCard title="Needs Review" value={counts.Flagged + counts.Duplicate} explanation="Files that need a closer look." tone="warning" />
-        <FileSummaryCard title="Rejected Files" value={counts.Rejected} explanation="Files that could not be processed." tone="danger" />
+        <FileSummaryCard title="Total Files" value={loadState === "ready" ? counts.total : "Not available"} explanation={loadState === "ready" ? "Recorded files in this view." : "Live file counts could not be loaded."} />
+        <FileSummaryCard title="Successfully Read" value={loadState === "ready" ? counts.Processed : "Not available"} explanation={loadState === "ready" ? "Files read and checked." : "Live file counts could not be loaded."} tone="success" />
+        <FileSummaryCard title="Needs Review" value={loadState === "ready" ? counts.Flagged + counts.Duplicate : "Not available"} explanation={loadState === "ready" ? "Files that need a closer look." : "Live file counts could not be loaded."} tone="warning" />
+        <FileSummaryCard title="Rejected Files" value={loadState === "ready" ? counts.Rejected : "Not available"} explanation={loadState === "ready" ? "Files that could not be processed." : "Live file counts could not be loaded."} tone="danger" />
       </div>
     </section>
     <section className="panel connector-files-panel">
@@ -173,7 +175,7 @@ export function ConnectorPage({ selectedStore }: { selectedStore: string }) {
         <label className="filter-select-wrap"><span className="sr-only">Filter by file status</span><select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as typeof statusFilter)}><option value="All files">All files</option><option value="Processed">Successfully Read</option><option value="Flagged">Needs Review</option><option value="Duplicate">Repeated File</option><option value="Rejected">Rejected</option></select><Icon name="chevron-down" size={14} /></label>
       </FilterBar>
       {loadState === "unavailable" && <p className="connector-api-error" role="status">Live file records are unavailable. {loadMessage} Start the API and database connection to view recorded files.</p>}
-      <DataTable columns={columns} rows={filteredFiles} onRowClick={setSelectedFile} emptyMessage={loadState === "loading" ? "Loading recorded store files…" : loadState === "unavailable" ? "No live file records are available." : "No files match. Try another search, store, or received date."} />
+      <DataTable columns={columns} rows={filteredFiles} loading={loadState === "loading"} loadingMessage="Loading store files…" onRowClick={setSelectedFile} emptyMessage={loadState === "unavailable" ? "No live file records are available." : "No files match. Try another search, store, or received date."} />
       <div className="table-pagination"><span>Showing {filteredFiles.length} of {datedFiles.length} recorded {datedFiles.length === 1 ? "file" : "files"} for this store and received date.</span><span>Record counts are not stored by the current database foundation. Received date is different from business date.</span></div>
     </section>
     <section className="connector-process-panel" aria-labelledby="connector-process-title">

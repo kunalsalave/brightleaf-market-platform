@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type DragEvent, type FormEvent } 
 import { DataTable, type DataColumn } from "../../components/DataTable";
 import { EmptyState } from "../../components/EmptyState";
 import { Icon } from "../../components/Icon";
+import { LoadingState } from "../../components/LoadingState";
 import { Modal } from "../../components/Modal";
 import { PageHeader } from "../../components/PageHeader";
 import { StatusBadge } from "../../components/StatusBadge";
@@ -11,6 +12,7 @@ type InvoiceLine = { id: string; lineNo: number; itemCode: string | null; descri
 type ReviewLine = Omit<InvoiceLine, "lineNo"> & { extractedLineId: string; reviewNote: string | null };
 type InvoiceCheck = { state: "PASS" | "MISMATCH" | "NOT_CHECKED"; label: string; expected: string | null; actual: string | null };
 type Invoice = { id: string; fileName: string; status: string; statusError?: string | null; storeId?: string | null; storeName?: string | null; uploadedAt?: string | null; grandTotal?: string | null; candidateHeader?: Record<string, CandidateField> | null; extractionId?: string | null; verificationStatus?: string | null; discrepancyCount?: number; verificationChecks?: InvoiceCheck[]; reviewVerificationChecks?: InvoiceCheck[]; fieldConfidence?: Record<string, { confidence: string | null; state: string }>; reviewHeader?: Record<string, string | null>; lines?: InvoiceLine[]; reviewLines?: ReviewLine[] };
+type BusinessAnswer = { answer: string; scope: { storeId: string; storeName: string; businessDate: string }; coverage: { status: string; sourceFiles: string; filesNeedingReview: string; rejectedFiles?: string; transactionsNeedingReview: string; transactionConflicts: string; sourceReferences: string[] }; figures: Array<{ label: string; value: unknown; storeId?: string; businessDate?: string }>; limitations: string[] };
 const headerFields = ["supplierName", "invoiceNumber", "storeId", "invoiceDate", "dueDate", "terms", "purchaseOrder", "currencyCode", "subtotal", "discount", "tax", "fees", "allowances", "total", "amountPaid", "balanceDue"] as const;
 const labels: Record<string, string> = { supplierName: "Supplier", invoiceNumber: "Invoice number", storeId: "Store", invoiceDate: "Invoice date", dueDate: "Due date", terms: "Terms", purchaseOrder: "Purchase order", currencyCode: "Currency code", subtotal: "Subtotal", discount: "Discount", tax: "Tax", fees: "Fees", allowances: "Allowances", total: "Printed total", amountPaid: "Amount paid", balanceDue: "Balance due" };
 
@@ -25,9 +27,10 @@ function money(value: unknown) { return value == null || value === "" ? "Not pro
 function statusLabel(status: string) { return ({ UPLOADED: "Uploaded", PROCESSING: "Processing", EXTRACTED: "Extracted", NEEDS_REVIEW: "Needs review", VERIFIED: "Verified", FAILED: "Failed" } as Record<string, string>)[status] ?? status; }
 function tone(status: string): "success" | "warning" | "danger" | "neutral" { return status === "VERIFIED" ? "success" : status === "FAILED" ? "danger" : status === "NEEDS_REVIEW" ? "warning" : "neutral"; }
 
-export function AIFeaturesPage({ selectedStore }: { selectedStore: string }) {
+export function AIFeaturesPage({ selectedStore, businessDate }: { selectedStore: string; businessDate: string }) {
   const [activeTab, setActiveTab] = useState<"invoices" | "questions">("invoices");
   const [invoices, setInvoices] = useState<Invoice[]>([]);
+  const [invoiceLoadState, setInvoiceLoadState] = useState<"loading" | "ready" | "unavailable">("loading");
   const [selected, setSelected] = useState<Invoice | null>(null);
   const [uploadError, setUploadError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -38,9 +41,23 @@ export function AIFeaturesPage({ selectedStore }: { selectedStore: string }) {
   const [reviewLines, setReviewLines] = useState<Record<string, Record<string, string>>>({});
   const [reviewNotes, setReviewNotes] = useState("");
   const [dragging, setDragging] = useState(false);
+  const [question, setQuestion] = useState("");
+  const [questionBusy, setQuestionBusy] = useState(false);
+  const [questionError, setQuestionError] = useState("");
+  const [businessAnswer, setBusinessAnswer] = useState<BusinessAnswer | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
 
-  async function refresh() { setInvoices(await api<Invoice[]>("/api/ai/invoices")); }
+  async function refresh() {
+    setInvoiceLoadState("loading");
+    try {
+      setInvoices(await api<Invoice[]>("/api/ai/invoices"));
+      setInvoiceLoadState("ready");
+    } catch (error) {
+      setInvoices([]);
+      setInvoiceLoadState("unavailable");
+      throw error;
+    }
+  }
   useEffect(() => { void refresh().catch((error) => setUploadError(error.message)); }, []);
   const visibleInvoices = useMemo(() => invoices.filter((invoice) => selectedStore === "all" || invoice.storeId === selectedStore), [invoices, selectedStore]);
 
@@ -104,6 +121,16 @@ export function AIFeaturesPage({ selectedStore }: { selectedStore: string }) {
   }
   async function verify() { if (selected) await runAction("verify", async () => { const result = await api<{ verified: boolean; checks: InvoiceCheck[] }>(`/api/ai/invoices/${selected.id}/verify`, { method: "POST" }); if (!result.verified) throw new Error(`Verification needs attention: ${result.checks.filter((check) => check.state !== "PASS").map((check) => check.label).join(", ")}.`); }); }
 
+  async function askBusinessQuestion(event: FormEvent) {
+    event.preventDefault();
+    if (question.trim().length < 3 || questionBusy) return;
+    setQuestionBusy(true); setQuestionError(""); setBusinessAnswer(null);
+    try {
+      setBusinessAnswer(await api<BusinessAnswer>("/api/ai/business-questions", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question: question.trim(), storeId: selectedStore, businessDate }) }));
+    } catch (error) { setQuestionError(error instanceof Error ? error.message : "Your question could not be answered. Please try again."); }
+    finally { setQuestionBusy(false); }
+  }
+
   function handleDrop(event: DragEvent<HTMLDivElement>) { event.preventDefault(); setDragging(false); void upload(event.dataTransfer.files[0]); }
   const invoiceColumns: DataColumn<Invoice>[] = [
     { key: "fileName", header: "Invoice File", render: (row) => <span className="ai-file-name">{row.fileName}</span> },
@@ -113,7 +140,7 @@ export function AIFeaturesPage({ selectedStore }: { selectedStore: string }) {
     { key: "store", header: "Store", render: (row) => row.storeName ?? row.storeId ?? "Not assigned" },
     { key: "total", header: "Extracted Total", align: "right", render: (row) => money(row.grandTotal ?? row.candidateHeader?.grandTotal?.value) },
     { key: "status", header: "Status", render: (row) => <StatusBadge status={row.status} label={statusLabel(row.status)} tone={tone(row.status)} /> },
-    { key: "verification", header: "Verification", render: (row) => <span>{row.verificationStatus === "PASS" ? "Checks passed" : row.verificationStatus === "NEEDS_REVIEW" ? `${row.discrepancyCount ?? 0} differences or missing values` : "Not checked"}</span> },
+    { key: "verification", header: "Verification", render: (row) => <span>{row.verificationStatus === "PASS" ? "Checks passed" : row.verificationStatus === "NEEDS_REVIEW" ? row.discrepancyCount == null ? "Review required" : `${row.discrepancyCount} differences or missing values` : "Not checked"}</span> },
     { key: "action", header: "Action", render: (row) => <button className="text-button" onClick={() => void openInvoice(row.id)}>Open <Icon name="chevron-right" size={14} /></button> },
   ];
 
@@ -133,15 +160,26 @@ export function AIFeaturesPage({ selectedStore }: { selectedStore: string }) {
           <button type="button" className="button button-secondary" disabled={busy} onClick={() => fileInput.current?.click()}>Browse Files</button>
         </div>
         {uploadError && <p className="ai-api-message" role="alert">{uploadError}</p>}
-        <div className="ai-invoice-table-heading"><div><h3>Invoices</h3><p>{visibleInvoices.length} invoice{visibleInvoices.length === 1 ? "" : "s"}{selectedStore !== "all" ? ` for ${selectedStore === "BL01" ? "BL01 Riverside" : "BL02 Old Town"}` : ""}</p></div></div>
-        {visibleInvoices.length ? <DataTable columns={invoiceColumns} rows={visibleInvoices} /> : <EmptyState icon="receipt" title="No uploaded invoices" description={uploadError && invoices.length === 0 ? "The invoice service could not be reached. Check that the API is running." : "Upload a supplier invoice to start extraction and review."} />}
+        <div className="ai-invoice-table-heading"><div><h3>Invoices</h3><p>{invoiceLoadState === "loading" ? "Loading invoice records…" : invoiceLoadState === "unavailable" ? "Invoice records are not available." : `${visibleInvoices.length} invoice${visibleInvoices.length === 1 ? "" : "s"}${selectedStore !== "all" ? ` for ${selectedStore === "BL01" ? "BL01 Riverside" : "BL02 Old Town"}` : ""}`}</p></div></div>
+        {invoiceLoadState === "loading" ? <LoadingState title="Loading invoices" description="Getting saved invoice records." /> : visibleInvoices.length ? <DataTable columns={invoiceColumns} rows={visibleInvoices} /> : invoiceLoadState === "unavailable" ? <EmptyState icon="receipt" title="Invoice records are unavailable" description={uploadError || "The invoice service could not be reached. Check that the API is running."} action={<button type="button" className="button button-secondary" onClick={() => void refresh().then(() => setUploadError("")).catch((error: unknown) => setUploadError(error instanceof Error ? error.message : "Invoice records could not be loaded."))}>Try again</button>} /> : <EmptyState icon="receipt" title={selectedStore === "all" ? "No uploaded invoices" : "No invoices for this store"} description={selectedStore === "all" ? "Upload a supplier invoice to start extraction and review." : "No saved invoice is assigned to this store."} />}
         <p className="ai-review-footnote">The system does not assume missing values are zero. Verification remains blocked until required information and financial checks are complete.</p>
       </section>
     </div> : <section id="questions-view" role="tabpanel" className="panel ai-chat-panel">
-      <div className="chat-heading"><div><h2>Ask Your Business Data</h2><p>Business questions will be answered only after this section is connected to a supported API.</p></div><span className="demo-pill">NOT CONNECTED</span></div>
-      <div className="ai-question-intro"><Icon name="help" size={16} /><span>No live business-answer API is configured. Sample answers are disabled so they cannot be mistaken for current database results.</span></div>
-      <div className="chat-history ai-chat-history" aria-live="polite"><EmptyState icon="sparkles" title="Business Q&A is unavailable" description="Invoice processing and the other connected modules continue to use their APIs. This section will not show answers until a business Q&A API is implemented." /></div>
-      <form className="chat-composer" onSubmit={(event) => event.preventDefault()}><label className="sr-only" htmlFor="question-input">Ask a business question</label><textarea id="question-input" rows={2} placeholder="Business Q&A is not connected yet." disabled /><button className="button button-primary send-button" type="submit" disabled><span>Send</span><Icon name="send" size={15} /></button></form>
+      <div className="chat-heading"><div><h2>Ask Your Business Data</h2><p>Ask about recorded sales, tenders, refunds, reconciliation, file coverage, or prices.</p></div><span className="demo-pill">LIVE DATABASE DATA</span></div>
+      <div className="ai-question-intro"><Icon name="help" size={16} /><span>Answers use saved Brightleaf records only. Gemini interprets your question; fixed read-only database queries supply every figure.</span></div>
+      <div className="ai-suggestions"><strong>Try a question</strong><div>{["Show sales for the selected store and date", "What tender totals were recorded?", "Are there reconciliation differences?", "Which source files need review?"] .map((sample) => <button type="button" key={sample} disabled={questionBusy} onClick={() => setQuestion(sample)}>{sample}</button>)}</div></div>
+      <div className="chat-history ai-chat-history" aria-live="polite">
+        {questionBusy ? <LoadingState title="Checking business records" description="Interpreting your question and reading matching saved data." /> : questionError ? <div className="ai-api-message" role="alert">{questionError}</div> : businessAnswer ? <article className="business-answer">
+          <h3>Answer</h3><p className="business-answer-copy">{businessAnswer.answer}</p>
+          <dl className="business-answer-scope"><div><dt>Store scope</dt><dd>{businessAnswer.scope.storeName}</dd></div><div><dt>Business date</dt><dd>{businessAnswer.scope.businessDate}</dd></div><div><dt>Data coverage</dt><dd>{businessAnswer.coverage.status.replaceAll("_", " ")}</dd></div></dl>
+          {businessAnswer.figures.length > 0 && <section><h4>Supporting figures</h4><ul>{businessAnswer.figures.map((figure, index) => <li key={`${figure.label}-${index}`}><strong>{figure.label}:</strong> {String(figure.value)}{figure.storeId ? ` · ${figure.storeId}` : ""}{figure.businessDate ? ` · ${figure.businessDate}` : ""}</li>)}</ul></section>}
+          {(businessAnswer.limitations.length > 0 || businessAnswer.coverage.status === "INCOMPLETE") && <section className="business-answer-caveat"><h4>Coverage and limitations</h4>{businessAnswer.limitations.length ? businessAnswer.limitations.map((note) => <p key={note}>{note}</p>) : <p>Some saved business records need review. Treat these figures as incomplete.</p>}</section>}
+          {businessAnswer.coverage.sourceReferences.length > 0 && <section><h4>Source files</h4><ul className="business-source-list">{businessAnswer.coverage.sourceReferences.map((source) => <li key={source}>{source}</li>)}</ul></section>}
+          <p className="ai-review-footnote">Coverage: {businessAnswer.coverage.sourceFiles} source files; {businessAnswer.coverage.filesNeedingReview} files needing review; {businessAnswer.coverage.transactionsNeedingReview} transactions needing review; {businessAnswer.coverage.transactionConflicts} transaction conflicts.</p>
+        </article> : <EmptyState icon="sparkles" title="Ask a question about your business data" description={`The selected scope is ${selectedStore === "all" ? "all stores" : selectedStore} for ${businessDate}. Answers are limited to records currently saved in the database.`} />}
+      </div>
+      <form className="chat-composer" onSubmit={(event) => void askBusinessQuestion(event)}><label className="sr-only" htmlFor="question-input">Ask a business question</label><textarea id="question-input" rows={2} placeholder="For example: What were the sales for BL01 on 2026-10-14?" value={question} onChange={(event) => setQuestion(event.target.value)} disabled={questionBusy} maxLength={1000} /><button className="button button-primary send-button" type="submit" disabled={questionBusy || question.trim().length < 3}><span>{questionBusy ? "Checking" : "Ask"}</span><Icon name="send" size={15} /></button></form>
+      <p className="chat-disclaimer">Financial totals are exact database values. Review-required records and missing reports are identified; missing values are never treated as zero.</p>
     </section>}
 
     {selected && <Modal titleId="ai-invoice-modal-title" descriptionId="ai-invoice-modal-description" className="ai-invoice-modal" onClose={() => setSelected(null)}>
