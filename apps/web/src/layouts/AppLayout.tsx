@@ -27,8 +27,26 @@ export function AppLayout({
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [qaStatus, setQaStatus] = useState<{ connected: boolean; provider: string; model?: string } | null>(null);
   const activeRoute = appRoutes.find((route) => route.href === activePath) ?? appRoutes[0];
   const isAiFeatures = activePath === "/ai-features";
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/ai/business-questions/status")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((payload) => {
+        if (active && payload?.success && payload?.data) {
+          setQaStatus(payload.data);
+        }
+      })
+      .catch(() => {
+        if (active) setQaStatus({ connected: false, provider: "NONE" });
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     const syncTourNavigation = () => {
@@ -117,13 +135,30 @@ export function AppLayout({
         <main id="main-content" className="main-content">
           <div className="demo-banner" role="note">
             <span className="demo-banner-icon"><Icon name="alert" size={16} /></span>
-            <span><strong>{isAiFeatures ? "Invoice data" : `${activeRoute.label} data`}</strong>{isAiFeatures ? " is requested from the local API. Business Q&A is not connected and does not return live answers." : " is requested from the local API."}</span>
-            <span className="demo-pill">{isAiFeatures ? "API DATA · Q&A UNAVAILABLE" : "DATABASE DATA"}</span>
+            <span>
+              <strong>{isAiFeatures ? (qaStatus?.connected ? "Invoice data & Business Q&A" : "Invoice data") : `${activeRoute.label} data`}</strong>
+              {isAiFeatures
+                ? (qaStatus?.connected
+                    ? ` are connected to the local API and AI provider (${qaStatus.provider === "GEMINI_API" ? `Gemini ${qaStatus.model ?? ""}`.trim() : qaStatus.provider}).`
+                    : " is requested from the local API. Business Q&A language service is not configured (requires GEMINI_API_KEY).")
+                : " is requested from the local API."}
+            </span>
+            <span className="demo-pill">
+              {isAiFeatures
+                ? (qaStatus?.connected ? "API & LIVE AI CONNECTED" : "API DATA · Q&A DISCONNECTED")
+                : "DATABASE DATA"}
+            </span>
           </div>
           {children}
           <footer className="page-footer">
             <span>Brightleaf Market Operations</span>
-            <span>{isAiFeatures ? "Invoice records from the local API · Business Q&A not connected" : "Local database data"}</span>
+            <span>
+              {isAiFeatures
+                ? (qaStatus?.connected
+                    ? `Invoice records from the local API · Business Q&A connected (${qaStatus.provider === "GEMINI_API" ? `Gemini ${qaStatus.model ?? ""}`.trim() : qaStatus.provider})`
+                    : "Invoice records from the local API · Business Q&A not configured")
+                : "Local database data"}
+            </span>
           </footer>
         </main>
       </div>

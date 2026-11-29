@@ -112,3 +112,92 @@ test("missing matching data is reported as unavailable, not as zero", async () =
   assert.match(answer.answer, /does not prove.*zero/i);
   assert.equal(answer.coverage.status, "NOT_AVAILABLE");
 });
+
+test("all stores query returns both BL01 and BL02 with exact decimal arithmetic combined totals", async () => {
+  await withApi(async (sql) => {
+    if (sql.includes("count(DISTINCT a.artifact_id)")) {
+      return { rows: [{ sourceFiles: "8", filesNeedingReview: "1", rejectedFiles: "0", transactionsNeedingReview: "1", transactionConflicts: "0", sourceReferences: ["TLOG_BL01_000036.xml", "EOD_BL02_20261006.xml"] }] };
+    }
+    return {
+      rows: [
+        { storeId: "BL01", storeName: "Brightleaf Market - Riverside", businessDate: "2026-10-06", transactionCount: "201", reviewCount: "1", netSales: "2420.31", taxTotal: "134.13", giftCardLoads: "50.00", grandTotal: "2604.44", tenderTotal: "2604.44", sourceReferences: ["TLOG_BL01_000036.xml"] },
+        { storeId: "BL02", storeName: "Brightleaf Market - Old Town", businessDate: "2026-10-06", transactionCount: "131", reviewCount: "0", netSales: "1637.81", taxTotal: "96.77", giftCardLoads: "50.00", grandTotal: "1784.58", tenderTotal: "1784.58", sourceReferences: ["EOD_BL02_20261006.xml"] },
+      ],
+    };
+  }, mockIntent("SALES", { storeId: null, businessDate: "2026-10-06" }), async (url) => {
+    const response = await fetch(`${url}/api/ai/business-questions`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ question: "What were the total net sales of both stores on October 6, 2026?", storeId: "all", businessDate: "2026-10-06" }),
+    });
+    const body = await response.json() as {
+      success: boolean;
+      data: {
+        answer: string;
+        figures: Array<{ label: string; value: unknown; storeId?: unknown }>;
+        coverage: { status: string; filesNeedingReview: string; transactionsNeedingReview: string };
+        limitations: string[];
+      };
+    };
+    assert.equal(response.status, 200);
+    assert.equal(body.success, true);
+    assert.match(body.data.answer, /BL01 Riverside on 2026-10-06: net sales \$2420\.31/);
+    assert.match(body.data.answer, /BL02 Old Town on 2026-10-06: net sales \$1637\.81/);
+    assert.match(body.data.answer, /Combined totals across both stores on 2026-10-06: net sales \$4058\.12; 332 transactions; tax \$230\.90; gift card loads \$100\.00; grand total \$4389\.02; tenders \$4389\.02/);
+
+    const figMap = new Map(body.data.figures.filter((f) => f.storeId === "All stores").map((f) => [f.label, f.value]));
+    assert.equal(figMap.get("Combined net sales"), "4058.12");
+    assert.equal(figMap.get("Combined transactions"), "332");
+    assert.equal(figMap.get("Combined tax"), "230.90");
+    assert.equal(figMap.get("Combined gift card loads"), "100.00");
+    assert.equal(figMap.get("Combined grand total"), "4389.02");
+    assert.equal(figMap.get("Combined tenders"), "4389.02");
+
+    assert.equal(body.data.coverage.status, "INCOMPLETE");
+    assert.equal(body.data.coverage.filesNeedingReview, "1");
+    assert.equal(body.data.coverage.transactionsNeedingReview, "1");
+    assert.match(body.data.limitations.join(" "), /1 transaction\(s\) need review.*1 relevant source file\(s\) need review/i);
+  });
+});
+
+test("all stores query with missing store data discloses missing store and omits combined total", async () => {
+  await withApi(async (sql) => {
+    if (sql.includes("count(DISTINCT a.artifact_id)")) {
+      return { rows: [{ sourceFiles: "1", filesNeedingReview: "0", rejectedFiles: "0", transactionsNeedingReview: "0", transactionConflicts: "0", sourceReferences: ["TLOG_BL01_000036.xml"] }] };
+    }
+    return {
+      rows: [
+        { storeId: "BL01", storeName: "Brightleaf Market - Riverside", businessDate: "2026-10-06", transactionCount: "201", reviewCount: "0", netSales: "2420.31", taxTotal: "134.13", giftCardLoads: "50.00", grandTotal: "2604.44", tenderTotal: "2604.44", sourceReferences: ["TLOG_BL01_000036.xml"] },
+      ],
+    };
+  }, mockIntent("SALES", { storeId: null, businessDate: "2026-10-06" }), async (url) => {
+    const response = await fetch(`${url}/api/ai/business-questions`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ question: "What were the total net sales of both stores on October 6, 2026?", storeId: "all", businessDate: "2026-10-06" }),
+    });
+    const body = await response.json() as {
+      success: boolean;
+      data: {
+        answer: string;
+        figures: Array<{ label: string; value: unknown; storeId?: unknown }>;
+        limitations: string[];
+      };
+    };
+    assert.equal(response.status, 200);
+    assert.match(body.data.answer, /BL01 Riverside on 2026-10-06/);
+    assert.match(body.data.answer, /BL02 Old Town on 2026-10-06: No matching records were found/);
+    assert.doesNotMatch(body.data.answer, /Combined totals across both stores/);
+    assert.match(body.data.limitations.join(" "), /Data for BL02 Old Town was not found/);
+  });
+});
+
+test("GET /api/ai/business-questions/status returns connection and provider info", async () => {
+  await withApi(async () => ({ rows: [] }), mockIntent("SALES"), async (url) => {
+    const response = await fetch(`${url}/api/ai/business-questions/status`);
+    const body = await response.json() as { success: boolean; data: { connected: boolean } };
+    assert.equal(response.status, 200);
+    assert.equal(body.success, true);
+    assert.equal(typeof body.data.connected, "boolean");
+  });
+});
