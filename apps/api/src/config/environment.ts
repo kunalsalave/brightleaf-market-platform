@@ -14,7 +14,7 @@ const environmentSchema = z.object({
   BRIGHTLEAF_INBOX_DIR: z.string().trim().min(1).default("data/runtime/inbox"),
   INVOICE_UPLOAD_DIR: z.string().trim().min(1).default("data/runtime/invoices"),
   GEMINI_API_KEY: z.string().trim().optional(),
-  GEMINI_MODEL: z.string().trim().min(1).default("gemini-3.8-flash"),
+  GEMINI_MODEL: z.string().trim().min(1).default("gemini-3.5-flash-lite"),
 }).superRefine((value, context) => {
   const selectedDatabaseUrl = value.NODE_ENV === "test" ? value.TEST_DATABASE_URL : value.DATABASE_URL;
   if (!selectedDatabaseUrl) {

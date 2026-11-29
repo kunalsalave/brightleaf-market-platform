@@ -133,6 +133,37 @@ export class InvoiceService {
         taxAmount: line.taxAmount.value,
         lineTotal: line.lineTotal.value,
       })));
+
+      const duplicateInvoice = await this.repository.findDuplicateInvoiceNumber(invoiceId, candidate.supplierName.value, candidate.invoiceNumber.value);
+      if (duplicateInvoice) {
+        checks.push({
+          code: "DUPLICATE_INVOICE_NUMBER",
+          label: "Duplicate invoice check",
+          state: "MISMATCH",
+          expected: "unique",
+          actual: `duplicate of invoice #${duplicateInvoice.id}`,
+          message: `Supplier "${candidate.supplierName.value}" invoice #${candidate.invoiceNumber.value} already exists on invoice #${duplicateInvoice.id} (${duplicateInvoice.fileName}).`,
+        });
+      } else if (candidate.supplierName.value && candidate.invoiceNumber.value) {
+        checks.push({
+          code: "DUPLICATE_INVOICE_NUMBER",
+          label: "Duplicate invoice check",
+          state: "PASS",
+          expected: "unique",
+          actual: "unique",
+          message: "No other active invoice was found with the same supplier name and invoice number.",
+        });
+      } else {
+        checks.push({
+          code: "DUPLICATE_INVOICE_NUMBER",
+          label: "Duplicate invoice check",
+          state: "NOT_CHECKED",
+          expected: "unique",
+          actual: null,
+          message: "Supplier name or invoice number is missing, so duplicate detection cannot be completed.",
+        });
+      }
+
       const status = await this.repository.saveExtraction(invoiceId, attempt.extractionId, candidate, checks, this.config.geminiModel);
       return this.detail(invoiceId).then((invoice) => ({ invoice, status }));
     } catch (error) {
@@ -152,6 +183,12 @@ export class InvoiceService {
     const result = await this.repository.verifyReview(invoiceId);
     if (!result) throw new ApiError(404, "INVOICE_NOT_FOUND", "Invoice was not found.");
     return result;
+  }
+
+  async reject(invoiceId: string, reason?: string | null) {
+    const detail = await this.repository.reject(invoiceId, reason);
+    if (!detail) throw new ApiError(404, "INVOICE_NOT_FOUND", "Invoice was not found.");
+    return detail;
   }
 
   async file(invoiceId: string) {

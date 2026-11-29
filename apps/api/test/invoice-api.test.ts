@@ -8,8 +8,9 @@ import { createLogger } from "../src/utils/logger.ts";
 
 const config = parseEnvironment({ NODE_ENV: "test", TEST_DATABASE_URL: "postgresql://localhost/brightleaf_test" });
 
-async function withApi(query: (sql: string) => Promise<{ rows: unknown[] }>, run: (url: string) => Promise<void>) {
-  const pool = { query } as unknown as Pick<Pool, "query">;
+async function withApi(query: (sql: string, values?: unknown[]) => Promise<{ rows: unknown[] }>, run: (url: string) => Promise<void>) {
+  const client = { query, release: () => {} };
+  const pool = { query, connect: async () => client } as unknown as Pick<Pool, "query">;
   const server: Server = createServer(createApp(config, pool, createLogger("error")));
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   const address = server.address();
@@ -39,5 +40,18 @@ test("invoice extraction API explains when the server key is not configured", as
     assert.equal(response.status, 503);
     assert.equal(body.error.code, "GEMINI_NOT_CONFIGURED");
     assert.match(body.error.message, /GEMINI_API_KEY/);
+  });
+});
+
+test("invoice rejection endpoint handles missing invoice safely", async () => {
+  await withApi(async () => ({ rows: [] }), async (url) => {
+    const response = await fetch(`${url}/api/ai/invoices/99999/reject`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ reason: "Duplicate or invalid pricing" }),
+    });
+    const body = await response.json() as { success: boolean; error: { code: string } };
+    assert.equal(response.status, 404);
+    assert.equal(body.error.code, "INVOICE_NOT_FOUND");
   });
 });

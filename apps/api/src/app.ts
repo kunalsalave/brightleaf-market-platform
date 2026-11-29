@@ -58,7 +58,7 @@ export function createApp(config: AppConfig, pool: Pick<Pool, "query">, logger: 
   const reconciliationController = new ReconciliationController(new ReconciliationService(new ReconciliationRepository(pool)));
   const priceManagementController = new PriceManagementController(new PriceManagementService(new PriceManagementRepository(pool as Pool), new PriceChangeInboxPublisher(config)));
   const invoiceController = new InvoiceController(new InvoiceService(new InvoiceRepository(pool as Pool), new GeminiInvoiceExtractionProvider(config.geminiApiKey, config.geminiModel), config));
-  const businessQuestionController = new BusinessQuestionController(new BusinessQuestionService(new BusinessQuestionRepository(pool), businessQuestionInterpreter ?? new GeminiBusinessQuestionInterpreter(config.geminiApiKey, config.geminiModel)));
+  const businessQuestionController = new BusinessQuestionController(new BusinessQuestionService(new BusinessQuestionRepository(pool), businessQuestionInterpreter ?? new GeminiBusinessQuestionInterpreter(config.geminiApiKey, config.geminiModel, undefined, logger)));
 
   app.disable("x-powered-by");
   app.use(requestLogger(logger));

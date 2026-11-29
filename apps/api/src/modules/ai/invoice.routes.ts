@@ -12,6 +12,7 @@ export function createInvoiceRouter(controller: InvoiceController, config: AppCo
   router.post("/:invoiceId/extract", controller.extract);
   router.put("/:invoiceId/review", controller.saveReview);
   router.post("/:invoiceId/verify", controller.verify);
+  router.post("/:invoiceId/reject", controller.reject);
   router.get("/:invoiceId", controller.detail);
   return router;
 }

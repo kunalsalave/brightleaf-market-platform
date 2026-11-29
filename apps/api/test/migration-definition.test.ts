@@ -9,6 +9,15 @@ const summaryMigration = await readFile(new URL("../migrations/004_summary_persi
 const priceManagementMigration = await readFile(new URL("../migrations/005_price_management.sql", import.meta.url), "utf8");
 const invoiceMigration = await readFile(new URL("../migrations/006_invoice_processing.sql", import.meta.url), "utf8");
 const geminiMigration = await readFile(new URL("../migrations/007_gemini_invoice_provider.sql", import.meta.url), "utf8");
+const rejectionMigration = await readFile(new URL("../migrations/008_invoice_rejection.sql", import.meta.url), "utf8");
+
+test("invoice rejection migration allows rejecting invoices and their reviews", () => {
+  assert.match(rejectionMigration, /ALTER TABLE invoice\s+DROP CONSTRAINT invoice_status_check/i);
+  assert.match(rejectionMigration, /CHECK \(status IN \('UPLOADED', 'PROCESSING', 'EXTRACTED', 'NEEDS_REVIEW', 'VERIFIED', 'REJECTED', 'FAILED'\)\)/i);
+  assert.match(rejectionMigration, /ALTER TABLE invoice_review\s+DROP CONSTRAINT invoice_review_review_status_check/i);
+  assert.match(rejectionMigration, /CHECK \(review_status IN \('IN_PROGRESS', 'VERIFIED', 'REJECTED'\)\)/i);
+  assert.doesNotMatch(rejectionMigration, /\b(DROP TABLE|TRUNCATE|DELETE FROM)\b/i);
+});
 
 test("invoice processing migration retains immutable uploads, extraction attempts, and separately verified values", () => {
   for (const table of ["invoice", "invoice_extraction", "invoice_extracted_line", "invoice_verification", "invoice_review", "invoice_header_review", "invoice_line_review"]) {

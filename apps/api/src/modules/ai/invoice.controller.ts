@@ -42,6 +42,12 @@ export class InvoiceController {
     } });
   };
 
+  readonly reject: RequestHandler = async (request, response) => {
+    const reason = typeof request.body?.reason === "string" ? request.body.reason.trim() : null;
+    const result = await this.service.reject(params.parse(request.params).invoiceId, reason);
+    response.status(200).json({ success: true, data: result, error: null });
+  };
+
   readonly file: RequestHandler = async (request, response) => {
     const file = await this.service.file(params.parse(request.params).invoiceId);
     const asciiName = file.fileName.replace(/[^\x20-\x7e]/g, "_").replace(/["\\;]/g, "_");

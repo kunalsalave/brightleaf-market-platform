@@ -771,7 +771,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .ai-suggestions > div { display: flex; flex-wrap: wrap; gap: 6px; }
 .ai-suggestions button { max-width: 100%; padding: 7px 9px; color: #4b5f81; border: 1px solid #e3e8f1; border-radius: 7px; background: #fff; cursor: pointer; font-size: 9px; line-height: 1.4; text-align: left; }
 .ai-suggestions button:hover { border-color: #c4cff2; background: #fafbff; }
-.ai-chat-history { min-height: 210px; max-height: 370px; }
+.ai-chat-history { min-height: 320px; max-height: 560px; scroll-behavior: smooth; }
 .ai-chat-history .empty-state { padding: 22px 10px; }
 .ai-chat-history .chat-message { width: min(100%, 900px); }
 .ai-chat-history .evidence-preview { overflow-wrap: anywhere; }

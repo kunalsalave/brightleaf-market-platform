@@ -213,6 +213,26 @@ export class InvoiceRepository {
     finally { client.release(); }
   }
 
+  async findDuplicateInvoiceNumber(invoiceId: string, supplierName: string | null, invoiceNumber: string | null): Promise<{ id: string; fileName: string } | null> {
+    if (!supplierName || !invoiceNumber || !supplierName.trim() || !invoiceNumber.trim()) {
+      return null;
+    }
+    const result = await this.pool.query<{ id: string; fileName: string }>(
+      `SELECT i.invoice_id::text AS id, i.original_file_name AS "fileName"
+       FROM invoice i
+       LEFT JOIN invoice_extraction ie ON ie.extraction_id = i.latest_extraction_id
+       LEFT JOIN LATERAL (SELECT ir.* FROM invoice_review ir WHERE ir.extraction_id=ie.extraction_id ORDER BY ir.review_no DESC LIMIT 1) r ON true
+       LEFT JOIN invoice_header_review h ON h.review_id=r.review_id
+       WHERE i.invoice_id != $1
+         AND i.status NOT IN ('FAILED', 'REJECTED')
+         AND lower(trim(COALESCE(h.verified_supplier_name, ie.candidate_header->'supplierName'->>'value', ''))) = lower(trim($2))
+         AND lower(trim(COALESCE(h.verified_invoice_number, ie.candidate_header->'invoiceNumber'->>'value', ''))) = lower(trim($3))
+       LIMIT 1`,
+      [invoiceId, supplierName.trim(), invoiceNumber.trim()]
+    );
+    return result.rows[0] ?? null;
+  }
+
   async verifyReview(invoiceId: string) {
     const client = await this.pool.connect();
     try {
@@ -237,6 +257,37 @@ export class InvoiceRepository {
         WHERE el.extraction_id=$1 ORDER BY el.line_no`, [review.extractionId,review.reviewId]);
       const header = review.header as unknown as InvoiceFinancialHeader;
       const checks = verifyInvoice(header, lineResult.rows as InvoiceFinancialLine[]);
+
+      const duplicate = await this.findDuplicateInvoiceNumber(invoiceId, header.supplierName, header.invoiceNumber);
+      if (duplicate) {
+        checks.push({
+          code: "DUPLICATE_INVOICE_NUMBER",
+          label: "Duplicate invoice check",
+          state: "MISMATCH",
+          expected: "unique",
+          actual: `duplicate of invoice #${duplicate.id}`,
+          message: `Supplier "${header.supplierName}" invoice #${header.invoiceNumber} already exists on invoice #${duplicate.id} (${duplicate.fileName}).`,
+        });
+      } else if (header.supplierName && header.invoiceNumber) {
+        checks.push({
+          code: "DUPLICATE_INVOICE_NUMBER",
+          label: "Duplicate invoice check",
+          state: "PASS",
+          expected: "unique",
+          actual: "unique",
+          message: "No other active invoice was found with the same supplier name and invoice number.",
+        });
+      } else {
+        checks.push({
+          code: "DUPLICATE_INVOICE_NUMBER",
+          label: "Duplicate invoice check",
+          state: "NOT_CHECKED",
+          expected: "unique",
+          actual: null,
+          message: "Supplier name or invoice number is missing, so uniqueness cannot be verified.",
+        });
+      }
+
       const canVerify = invoiceCanBeVerified(checks);
       await client.query("UPDATE invoice_review SET verification_checks=$2::jsonb,verification_passed=$3 WHERE review_id=$1", [review.reviewId,JSON.stringify(checks),canVerify]);
       if (canVerify) {
@@ -248,6 +299,65 @@ export class InvoiceRepository {
       return { verified: canVerify, checks };
     } catch (error) { await rollback(client); throw error; }
     finally { client.release(); }
+  }
+
+  async reject(invoiceId: string, reason?: string | null) {
+    const client = await this.pool.connect();
+    try {
+      await client.query("BEGIN");
+      const invoiceResult = await client.query<{ id: string; status: string; latestExtractionId: string | null }>(
+        `SELECT invoice_id::text AS id, status, latest_extraction_id::text AS "latestExtractionId" FROM invoice WHERE invoice_id=$1 FOR UPDATE`,
+        [invoiceId]
+      );
+      const invoice = invoiceResult.rows[0];
+      if (!invoice) {
+        await rollback(client);
+        return null;
+      }
+      if (invoice.status === "VERIFIED") {
+        throw Object.assign(new Error("A verified invoice cannot be rejected."), { statusCode: 409, code: "INVOICE_ALREADY_VERIFIED" });
+      }
+
+      if (invoice.latestExtractionId) {
+        const review = await client.query<{ reviewId: string }>(
+          `SELECT review_id::text AS "reviewId" FROM invoice_review WHERE extraction_id=$1 ORDER BY review_no DESC LIMIT 1`,
+          [invoice.latestExtractionId]
+        );
+        if (review.rows[0]) {
+          await client.query(
+            `UPDATE invoice_review SET review_status='REJECTED', review_notes=COALESCE($2, review_notes), reviewed_at=now() WHERE review_id=$1`,
+            [review.rows[0].reviewId, reason ?? "Rejected by reviewer"]
+          );
+        } else {
+          const reviewNoResult = await client.query<{ reviewNo: number }>(
+            `SELECT COALESCE(max(review_no), 0)::int + 1 AS "reviewNo" FROM invoice_review WHERE extraction_id=$1`,
+            [invoice.latestExtractionId]
+          );
+          await client.query(
+            `INSERT INTO invoice_review (extraction_id, review_no, review_status, review_notes, reviewed_at)
+             VALUES ($1, $2, 'REJECTED', $3, now())`,
+            [invoice.latestExtractionId, reviewNoResult.rows[0]!.reviewNo, reason ?? "Rejected by reviewer"]
+          );
+        }
+      }
+
+      await client.query(
+        `UPDATE invoice SET status='REJECTED', status_error=$2, updated_at=now() WHERE invoice_id=$1`,
+        [invoiceId, reason ?? "Rejected by reviewer"]
+      );
+      await client.query(
+        `UPDATE source_artifact SET parse_status='REJECTED', parse_error=$2 WHERE artifact_id=(SELECT artifact_id FROM invoice WHERE invoice_id=$1)`,
+        [invoiceId, reason ?? "Rejected by reviewer"]
+      );
+
+      await client.query("COMMIT");
+      return this.detail(invoiceId);
+    } catch (error) {
+      await rollback(client);
+      throw error;
+    } finally {
+      client.release();
+    }
   }
 
   async fileReference(invoiceId: string) {
